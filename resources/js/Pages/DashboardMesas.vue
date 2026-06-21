@@ -1,0 +1,121 @@
+<script setup>
+import { ref, onMounted, computed } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import api from '@/composables/useApi';
+import { useAuth } from '@/composables/useAuth';
+
+const { iniciar, autenticado, puede } = useAuth();
+
+const mesas = ref([]);
+const mensaje = ref('');
+const errores = ref({});
+const form = ref({ id: null, numero: '', capacidad: 4 });
+
+const puedeCrear = computed(() => puede('mesas', 'crear'));
+const puedeEditar = computed(() => puede('mesas', 'editar'));
+const puedeEliminar = computed(() => puede('mesas', 'eliminar'));
+
+const estados = ['libre', 'ocupada', 'reservada'];
+
+async function cargar() {
+    const { data } = await api.get('/admin/mesas');
+    mesas.value = data;
+}
+function nueva() { form.value = { id: null, numero: '', capacidad: 4 }; errores.value = {}; }
+async function guardar() {
+    errores.value = {};
+    try {
+        if (form.value.id) await api.put(`/admin/mesas/${form.value.id}`, form.value);
+        else await api.post('/admin/mesas', form.value);
+        mensaje.value = 'Mesa guardada.';
+        nueva();
+        await cargar();
+    } catch (e) {
+        if (e.response?.status === 422) errores.value = e.response.data.errors || {};
+        else mensaje.value = e.response?.data?.message || 'Error.';
+    }
+}
+async function cambiarEstado(mesa, estado) {
+    try {
+        await api.patch(`/admin/mesas/${mesa.id}/estado`, { estado });
+        await cargar();
+    } catch (e) {
+        mensaje.value = e.response?.data?.message || 'No se pudo cambiar el estado.';
+    }
+}
+async function eliminar(mesa) {
+    if (!confirm(`¿Eliminar la mesa ${mesa.numero}?`)) return;
+    try {
+        await api.delete(`/admin/mesas/${mesa.id}`);
+        await cargar();
+    } catch (e) {
+        mensaje.value = e.response?.data?.message || 'No se pudo eliminar.';
+    }
+}
+
+onMounted(async () => {
+    await iniciar();
+    if (!autenticado.value || !puede('mesas', 'ver')) { router.visit('/home'); return; }
+    await cargar();
+});
+</script>
+
+<template>
+    <Head title="Mesas" />
+    <AppLayout titulo="Mesas y Salón">
+        <p v-if="mensaje" class="alerta alerta--exito" role="status">{{ mensaje }}</p>
+
+        <div v-if="puedeCrear || form.id" class="card mt-2">
+            <h3>{{ form.id ? 'Editar mesa' : 'Nueva mesa' }}</h3>
+            <div class="fila" style="align-items:flex-start; gap:.75rem; flex-wrap:wrap;">
+                <div class="campo">
+                    <label class="label">Número</label>
+                    <input v-model="form.numero" class="input" type="number" min="1" style="width:120px;" />
+                    <p v-if="errores.numero" class="error-text">{{ errores.numero[0] }}</p>
+                </div>
+                <div class="campo">
+                    <label class="label">Capacidad</label>
+                    <input v-model="form.capacidad" class="input" type="number" min="1" style="width:120px;" />
+                    <p v-if="errores.capacidad" class="error-text">{{ errores.capacidad[0] }}</p>
+                </div>
+                <div class="campo" style="align-self:flex-end;">
+                    <button class="btn" @click="guardar">{{ form.id ? 'Actualizar' : 'Crear' }}</button>
+                    <button v-if="form.id" class="btn btn--secundario" @click="nueva">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <h3 class="mt-4">Salón</h3>
+        <div class="salon">
+            <article v-for="m in mesas" :key="m.id" class="mesa" :class="`mesa--${m.estado}`">
+                <div class="mesa__num">Mesa {{ m.numero }}</div>
+                <div class="text-suave">{{ m.capacidad }} pers.</div>
+                <span class="badge mesa__estado">{{ m.estado }}</span>
+
+                <div class="mesa__acciones">
+                    <button v-for="e in estados" :key="e" class="btn btn--mini btn--secundario"
+                            :disabled="!puedeEditar || m.estado === e" @click="cambiarEstado(m, e)">
+                        {{ e }}
+                    </button>
+                </div>
+                <div class="mt-1 fila" style="gap:.4rem;">
+                    <button class="btn btn--mini btn--secundario" :disabled="!puedeEditar" @click="form = { id: m.id, numero: m.numero, capacidad: m.capacidad }">✏️</button>
+                    <button class="btn btn--mini btn--secundario" :disabled="!puedeEliminar" @click="eliminar(m)">🗑️</button>
+                </div>
+            </article>
+        </div>
+    </AppLayout>
+</template>
+
+<style scoped>
+.salon { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin-top: 1rem; }
+.mesa { border-radius: var(--radio); border: 2px solid var(--color-borde); padding: 1rem; text-align: center; background: var(--color-superficie); }
+.mesa--libre { border-color: var(--color-exito); }
+.mesa--ocupada { border-color: var(--color-error); }
+.mesa--reservada { border-color: var(--color-aviso); }
+.mesa__num { font-weight: 800; font-size: 1.1rem; }
+.mesa__estado { text-transform: capitalize; margin: .5rem 0; }
+.mesa__acciones { display: flex; gap: .3rem; justify-content: center; flex-wrap: wrap; }
+.btn--mini { padding: .25rem .5rem; font-size: .78rem; text-transform: capitalize; }
+</style>

@@ -1,0 +1,229 @@
+/* =========================================================================
+   Tu Café - Cotoca · Estilo único (CSS custom properties)
+   Requisito web 5: un solo CSS, 3 temas y accesibilidad.
+
+   Temas (atributo data-tema en <html>):
+     - "dia"     → Día/Noche automático: variante clara (default)
+     - "noche"   → Día/Noche automático: variante oscura
+     - "ninos"   → tema para niños (colores vivos, tipografía grande)
+     - "jovenes" → tema jóvenes/adultos (sobrio, marrón café)
+
+   Accesibilidad:
+     - data-fuente="sm|md|lg|xl"  escala tipográfica
+     - data-contraste="alto"       contraste reforzado
+   ========================================================================= */
+
+:root {
+    /* Paleta base — tema Día (claro) */
+    --color-fondo: #faf6f0;
+    --color-superficie: #ffffff;
+    --color-superficie-alt: #f3ece2;
+    --color-borde: #e4d8c8;
+    --color-texto: #2b2118;
+    --color-texto-suave: #6b5d4d;
+    --color-primario: #7b3f00;      /* café tostado */
+    --color-primario-hover: #5e2f00;
+    --color-primario-texto: #ffffff;
+    --color-acento: #d9a441;        /* dorado */
+    --color-exito: #2e7d32;
+    --color-error: #c62828;
+    --color-aviso: #ef6c00;
+    --color-info: #1565c0;
+
+    /* Escala tipográfica (base ajustable por accesibilidad) */
+    --fuente-base: 16px;
+    --fuente-familia: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+    /* Formas */
+    --radio: 12px;
+    --radio-sm: 8px;
+    --sombra: 0 4px 16px rgba(43, 33, 24, 0.08);
+    --sombra-fuerte: 0 8px 28px rgba(43, 33, 24, 0.16);
+    --transicion: 160ms ease;
+    --max-ancho: 1180px;
+}
+
+/* ---- Tema Noche (oscuro) ---- */
+[data-tema='noche'] {
+    --color-fondo: #1a1510;
+    --color-superficie: #241d16;
+    --color-superficie-alt: #2e251c;
+    --color-borde: #3d3326;
+    --color-texto: #f2e9dd;
+    --color-texto-suave: #b6a690;
+    --color-primario: #d9a441;
+    --color-primario-hover: #c2902f;
+    --color-primario-texto: #1a1510;
+    --color-acento: #e8c170;
+    --sombra: 0 4px 16px rgba(0, 0, 0, 0.45);
+    --sombra-fuerte: 0 8px 28px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Tema Niños (vivo) ---- */
+[data-tema='ninos'] {
+    --color-fondo: #fff7e6;
+    --color-superficie: #ffffff;
+    --color-superficie-alt: #ffeccc;
+    --color-borde: #ffd58a;
+    --color-texto: #3a2a12;
+    --color-texto-suave: #8a6a3a;
+    --color-primario: #ff7a00;
+    --color-primario-hover: #e56a00;
+    --color-primario-texto: #ffffff;
+    --color-acento: #2ec4b6;
+    --fuente-base: 18px;
+    --radio: 18px;
+    --radio-sm: 12px;
+    --fuente-familia: 'Nunito', 'Comic Sans MS', system-ui, sans-serif;
+}
+
+/* ---- Tema Jóvenes / Adultos (sobrio) ---- */
+[data-tema='jovenes'] {
+    --color-fondo: #f5f3f0;
+    --color-superficie: #ffffff;
+    --color-superficie-alt: #ebe7e1;
+    --color-borde: #ddd6cc;
+    --color-texto: #211c17;
+    --color-texto-suave: #5f574d;
+    --color-primario: #4e342e;
+    --color-primario-hover: #3a2621;
+    --color-primario-texto: #ffffff;
+    --color-acento: #a1887f;
+}
+
+/* ---- Accesibilidad: escala de fuente ---- */
+[data-fuente='sm'] { --fuente-base: 14px; }
+[data-fuente='md'] { --fuente-base: 16px; }
+[data-fuente='lg'] { --fuente-base: 19px; }
+[data-fuente='xl'] { --fuente-base: 22px; }
+
+/* ---- Accesibilidad: alto contraste ---- */
+[data-contraste='alto'] {
+    --color-fondo: #ffffff;
+    --color-superficie: #ffffff;
+    --color-superficie-alt: #f0f0f0;
+    --color-borde: #000000;
+    --color-texto: #000000;
+    --color-texto-suave: #1a1a1a;
+    --color-primario: #000000;
+    --color-primario-hover: #222222;
+    --color-primario-texto: #ffffff;
+    --color-acento: #0033cc;
+}
+[data-tema='noche'][data-contraste='alto'] {
+    --color-fondo: #000000;
+    --color-superficie: #000000;
+    --color-superficie-alt: #111111;
+    --color-borde: #ffffff;
+    --color-texto: #ffffff;
+    --color-texto-suave: #e6e6e6;
+    --color-primario: #ffd84d;
+    --color-primario-texto: #000000;
+}
+
+/* ============================ Reset / base ============================ */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { font-size: var(--fuente-base); scroll-behavior: smooth; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--fuente-familia);
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    line-height: 1.55;
+    transition: background var(--transicion), color var(--transicion);
+}
+
+a { color: var(--color-primario); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .5em; }
+
+img { max-width: 100%; display: block; }
+
+:focus-visible {
+    outline: 3px solid var(--color-acento);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ============================ Layout helpers ============================ */
+.contenedor { width: 100%; max-width: var(--max-ancho); margin: 0 auto; padding: 0 1.25rem; }
+.pila { display: flex; flex-direction: column; gap: 1rem; }
+.fila { display: flex; gap: 1rem; align-items: center; }
+.fila-entre { display: flex; gap: 1rem; align-items: center; justify-content: space-between; }
+.grid-cards { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* ============================ Componentes ============================ */
+.card {
+    background: var(--color-superficie);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio);
+    box-shadow: var(--sombra);
+    padding: 1.25rem;
+}
+
+.btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    font: inherit; font-weight: 700;
+    padding: .6rem 1.1rem;
+    border-radius: var(--radio-sm);
+    border: 1px solid transparent;
+    background: var(--color-primario);
+    color: var(--color-primario-texto);
+    cursor: pointer;
+    transition: background var(--transicion), transform var(--transicion);
+}
+.btn:hover { background: var(--color-primario-hover); text-decoration: none; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn--secundario {
+    background: transparent;
+    color: var(--color-primario);
+    border-color: var(--color-borde);
+}
+.btn--secundario:hover { background: var(--color-superficie-alt); }
+.btn--bloque { width: 100%; }
+
+.input, .select, .textarea {
+    width: 100%;
+    font: inherit;
+    padding: .6rem .75rem;
+    background: var(--color-superficie);
+    color: var(--color-texto);
+    border: 1px solid var(--color-borde);
+    border-radius: var(--radio-sm);
+    transition: border-color var(--transicion);
+}
+.input:focus, .select:focus, .textarea:focus { border-color: var(--color-primario); outline: none; }
+.label { display: block; font-weight: 600; margin-bottom: .3rem; color: var(--color-texto-suave); }
+.campo { margin-bottom: 1rem; }
+.error-text { color: var(--color-error); font-size: .85rem; margin-top: .25rem; }
+
+.badge {
+    display: inline-block; padding: .2rem .6rem; border-radius: 999px;
+    font-size: .78rem; font-weight: 700; background: var(--color-superficie-alt);
+    color: var(--color-texto-suave);
+}
+.badge--exito { background: color-mix(in srgb, var(--color-exito) 18%, transparent); color: var(--color-exito); }
+.badge--error { background: color-mix(in srgb, var(--color-error) 18%, transparent); color: var(--color-error); }
+.badge--aviso { background: color-mix(in srgb, var(--color-aviso) 18%, transparent); color: var(--color-aviso); }
+
+.alerta { padding: .8rem 1rem; border-radius: var(--radio-sm); border: 1px solid var(--color-borde); }
+.alerta--exito { background: color-mix(in srgb, var(--color-exito) 12%, transparent); border-color: var(--color-exito); }
+.alerta--error { background: color-mix(in srgb, var(--color-error) 12%, transparent); border-color: var(--color-error); }
+
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th, .tabla td { text-align: left; padding: .65rem .75rem; border-bottom: 1px solid var(--color-borde); }
+.tabla th { color: var(--color-texto-suave); font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+
+/* Utilidades */
+.text-suave { color: var(--color-texto-suave); }
+.text-center { text-align: center; }
+.mt-1 { margin-top: .5rem; } .mt-2 { margin-top: 1rem; } .mt-4 { margin-top: 2rem; }
+.sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}

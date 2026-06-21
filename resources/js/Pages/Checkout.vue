@@ -1,0 +1,157 @@
+<script setup>
+import { ref, computed, onMounted } from 'vue';
+import { Head, router, Link } from '@inertiajs/vue3';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import api from '@/composables/useApi';
+import { useAuth } from '@/composables/useAuth';
+import { useCarrito } from '@/composables/useCarrito';
+import { Rol } from '@/constants';
+
+const { iniciar, autenticado, estado } = useAuth();
+const { items, subtotal, aPayload, vaciar } = useCarrito();
+
+const tipoServicio = ref('delivery');
+const mesaId = ref('');
+const mesasLibres = ref([]);
+const delivery = ref({ direccion: '', referencia: '', telefono_contacto: '', nombre_receptor: '', costo_envio: 10 });
+const observacion = ref('');
+const errores = ref({});
+const errorGeneral = ref('');
+const enviando = ref(false);
+
+const esVendedor = computed(() => estado.usuario?.rol_id === Rol.VENDEDOR);
+const total = computed(() => subtotal.value + (tipoServicio.value === 'delivery' ? Number(delivery.value.costo_envio || 0) : 0));
+
+function precio(n) { return `Bs ${Number(n).toFixed(2)}`; }
+
+async function cargarMesas() {
+    try {
+        const { data } = await api.get('/pedidos-mesas-libres');
+        mesasLibres.value = data.filter((m) => m.estado === 'libre');
+    } catch { /* cliente no tiene acceso a mesas */ }
+}
+
+async function confirmar() {
+    errores.value = {};
+    errorGeneral.value = '';
+    enviando.value = true;
+    try {
+        const payload = {
+            tipo_servicio: tipoServicio.value,
+            observacion: observacion.value || null,
+            items: aPayload(),
+        };
+        if (tipoServicio.value === 'local') payload.mesa_id = mesaId.value;
+        else payload.delivery = delivery.value;
+
+        const { data } = await api.post('/pedidos', payload);
+        vaciar();
+        router.visit(`/mis-pedidos?nuevo=${data.id}`);
+    } catch (e) {
+        if (e.response?.status === 422) errores.value = e.response.data.errors || {};
+        errorGeneral.value = e.response?.data?.message || 'No se pudo confirmar el pedido.';
+    } finally {
+        enviando.value = false;
+    }
+}
+
+onMounted(async () => {
+    await iniciar();
+    if (!autenticado.value) { router.visit('/login'); return; }
+    if (!items.value.length) { router.visit('/carrito'); return; }
+    if (esVendedor.value) {
+        tipoServicio.value = 'local';
+        await cargarMesas();
+    }
+});
+</script>
+
+<template>
+    <Head title="Checkout" />
+    <AppLayout titulo="Confirmar pedido">
+        <div class="grid-dos">
+            <div class="card">
+                <h3>Tipo de servicio</h3>
+                <p v-if="errorGeneral" class="alerta alerta--error">{{ errorGeneral }}</p>
+
+                <div class="fila mt-1">
+                    <label v-if="esVendedor" class="fila" style="gap:.4rem;">
+                        <input v-model="tipoServicio" type="radio" value="local" @change="cargarMesas" /> En el local (mesa)
+                    </label>
+                    <label class="fila" style="gap:.4rem;">
+                        <input v-model="tipoServicio" type="radio" value="delivery" /> Delivery
+                    </label>
+                </div>
+
+                <!-- LOCAL -->
+                <div v-if="tipoServicio === 'local'" class="campo mt-2">
+                    <label class="label">Mesa</label>
+                    <select v-model="mesaId" class="select">
+                        <option value="" disabled>Seleccioná una mesa libre</option>
+                        <option v-for="m in mesasLibres" :key="m.id" :value="m.id">Mesa {{ m.numero }} ({{ m.capacidad }} pers.)</option>
+                    </select>
+                    <p v-if="errores.mesa_id" class="error-text">{{ errores.mesa_id[0] }}</p>
+                </div>
+
+                <!-- DELIVERY -->
+                <div v-else class="mt-2">
+                    <div class="campo">
+                        <label class="label">Dirección</label>
+                        <input v-model="delivery.direccion" class="input" />
+                        <p v-if="errores['delivery.direccion']" class="error-text">{{ errores['delivery.direccion'][0] }}</p>
+                    </div>
+                    <div class="campo">
+                        <label class="label">Referencia</label>
+                        <input v-model="delivery.referencia" class="input" />
+                    </div>
+                    <div class="fila" style="gap:.75rem; align-items:flex-start;">
+                        <div class="campo" style="flex:1;">
+                            <label class="label">Teléfono de contacto</label>
+                            <input v-model="delivery.telefono_contacto" class="input" />
+                            <p v-if="errores['delivery.telefono_contacto']" class="error-text">{{ errores['delivery.telefono_contacto'][0] }}</p>
+                        </div>
+                        <div class="campo" style="flex:1;">
+                            <label class="label">Recibe</label>
+                            <input v-model="delivery.nombre_receptor" class="input" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="campo mt-1">
+                    <label class="label">Observación general</label>
+                    <input v-model="observacion" class="input" />
+                </div>
+            </div>
+
+            <!-- Resumen -->
+            <div class="card">
+                <h3>Resumen</h3>
+                <ul class="resumen">
+                    <li v-for="i in items" :key="i.producto_id" class="fila-entre">
+                        <span>{{ i.cantidad }}× {{ i.nombre }}</span>
+                        <span>{{ precio(i.precio * i.cantidad) }}</span>
+                    </li>
+                </ul>
+                <hr />
+                <div class="fila-entre"><span>Subtotal</span><strong>{{ precio(subtotal) }}</strong></div>
+                <div v-if="tipoServicio === 'delivery'" class="fila-entre mt-1">
+                    <span>Costo de envío</span>
+                    <input v-model.number="delivery.costo_envio" class="input" type="number" min="0" style="width:100px;" />
+                </div>
+                <div class="fila-entre mt-2" style="font-size:1.2rem;">
+                    <strong>Total</strong><strong>{{ precio(total) }}</strong>
+                </div>
+                <button class="btn btn--bloque mt-2" :disabled="enviando" @click="confirmar">
+                    {{ enviando ? 'Confirmando…' : 'Confirmar pedido' }}
+                </button>
+                <Link href="/carrito" class="btn btn--secundario btn--bloque mt-1">Volver al carrito</Link>
+            </div>
+        </div>
+    </AppLayout>
+</template>
+
+<style scoped>
+.grid-dos { display: grid; grid-template-columns: 1fr 380px; gap: 1.25rem; align-items: start; }
+.resumen { list-style: none; padding: 0; margin: .5rem 0; display: flex; flex-direction: column; gap: .35rem; }
+@media (max-width: 820px) { .grid-dos { grid-template-columns: 1fr; } }
+</style>

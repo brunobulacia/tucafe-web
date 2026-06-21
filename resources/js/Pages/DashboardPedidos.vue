@@ -1,0 +1,121 @@
+<script setup>
+import { ref, onMounted } from 'vue';
+import { Head, router } from '@inertiajs/vue3';
+import AppLayout from '@/Layouts/AppLayout.vue';
+import api from '@/composables/useApi';
+import { useAuth } from '@/composables/useAuth';
+import { precioBs } from '@/constants';
+
+const { iniciar, autenticado, puede } = useAuth();
+const puedeCobrar = () => puede('ventas', 'crear');
+const pedidos = ref([]);
+const filtroEstado = ref('');
+const filtroTipo = ref('');
+const cargando = ref(true);
+
+async function cargar() {
+    cargando.value = true;
+    try {
+        const params = {};
+        if (filtroEstado.value) params.estado = filtroEstado.value;
+        if (filtroTipo.value) params.tipo_servicio = filtroTipo.value;
+        const { data } = await api.get('/pedidos', { params });
+        pedidos.value = data;
+    } finally {
+        cargando.value = false;
+    }
+}
+
+async function cancelar(p) {
+    if (!confirm(`¿Cancelar el pedido #${p.id}?`)) return;
+    try {
+        await api.patch(`/pedidos/${p.id}/cancelar`);
+        await cargar();
+    } catch (e) {
+        alert(e.response?.data?.message || 'No se pudo cancelar.');
+    }
+}
+
+async function cobrar(p, tipo) {
+    try {
+        await api.post(`/pedidos/${p.id}/cerrar-venta`, { tipo });
+        await cargar();
+    } catch (e) {
+        alert(e.response?.data?.message || 'No se pudo cerrar la venta.');
+    }
+}
+
+const claseEstado = (e) => ({
+    pendiente: 'badge--aviso', en_preparacion: 'badge--aviso',
+    listo: 'badge--exito', entregado: 'badge--exito', cancelado: 'badge--error',
+}[e] || '');
+
+onMounted(async () => {
+    await iniciar();
+    if (!autenticado.value || !puede('pedidos', 'ver')) { router.visit('/home'); return; }
+    await cargar();
+});
+</script>
+
+<template>
+    <Head title="Pedidos" />
+    <AppLayout titulo="Gestión de Pedidos">
+        <div class="fila mt-1" style="gap:.75rem; flex-wrap:wrap;">
+            <select v-model="filtroEstado" class="select select--mini" @change="cargar">
+                <option value="">Todos los estados</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="en_preparacion">En preparación</option>
+                <option value="listo">Listo</option>
+                <option value="entregado">Entregado</option>
+                <option value="cancelado">Cancelado</option>
+            </select>
+            <select v-model="filtroTipo" class="select select--mini" @change="cargar">
+                <option value="">Local y delivery</option>
+                <option value="local">Local</option>
+                <option value="delivery">Delivery</option>
+            </select>
+            <button class="btn btn--secundario" @click="cargar">↻ Actualizar</button>
+        </div>
+
+        <p v-if="cargando" class="text-suave mt-2">Cargando…</p>
+        <p v-else-if="!pedidos.length" class="card text-suave mt-2">No hay pedidos con esos filtros.</p>
+
+        <div v-else class="grid-cards mt-2">
+            <article v-for="p in pedidos" :key="p.id" class="card">
+                <div class="fila-entre">
+                    <strong>#{{ p.id }}</strong>
+                    <span class="badge" :class="claseEstado(p.estado)">{{ p.estado.replace('_', ' ') }}</span>
+                </div>
+                <p class="text-suave">
+                    {{ p.tipo_servicio === 'delivery' ? '🛵 Delivery' : `🍽️ Mesa ${p.mesa}` }}
+                    · {{ p.cliente }}
+                </p>
+                <ul class="detalle">
+                    <li v-for="(d, idx) in p.detalles" :key="idx">{{ d.cantidad }}× {{ d.producto }}</li>
+                </ul>
+                <div class="fila-entre mt-1">
+                    <strong>{{ precioBs(p.total) }}</strong>
+                    <button v-if="!['entregado','cancelado'].includes(p.estado)" class="btn btn--mini btn--secundario" @click="cancelar(p)">Cancelar</button>
+                </div>
+
+                <!-- Cobro (CU6): cerrar venta si aún no tiene y no está cancelado -->
+                <div v-if="puedeCobrar() && !p.venta && p.estado !== 'cancelado'" class="fila mt-1" style="gap:.4rem;">
+                    <span class="text-suave" style="font-size:.85rem;">Cobrar:</span>
+                    <button class="btn btn--mini" @click="cobrar(p, 'contado')">Contado</button>
+                    <button class="btn btn--mini btn--secundario" @click="cobrar(p, 'credito')">Crédito</button>
+                </div>
+                <div v-else-if="p.venta" class="mt-1">
+                    <span class="badge" :class="p.venta.estado_pago === 'pagado' ? 'badge--exito' : 'badge--aviso'">
+                        Venta #{{ p.venta.id }} · {{ p.venta.estado_pago }}
+                    </span>
+                </div>
+            </article>
+        </div>
+    </AppLayout>
+</template>
+
+<style scoped>
+.detalle { list-style: none; padding: 0; margin: .5rem 0; font-size: .9rem; }
+.select--mini { width: auto; }
+.btn--mini { padding: .3rem .6rem; font-size: .85rem; }
+</style>
