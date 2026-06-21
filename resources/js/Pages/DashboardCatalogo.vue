@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { Pencil, Trash2 } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -183,8 +184,8 @@ onMounted(async () => {
                                 </button>
                             </td>
                             <td class="fila" style="gap:.4rem;">
-                                <button class="btn btn--mini btn--secundario" :disabled="!puedeEditar" @click="editarProd(p)">✏️</button>
-                                <button class="btn btn--mini btn--secundario" :disabled="!puedeEliminar" @click="eliminarProd(p)">🗑️</button>
+                                <button class="btn btn--mini btn--secundario" aria-label="Editar" :disabled="!puedeEditar" @click="editarProd(p)"><Pencil :size="15" /></button>
+                                <button class="btn btn--mini btn--secundario" aria-label="Eliminar" :disabled="!puedeEliminar" @click="eliminarProd(p)"><Trash2 :size="15" /></button>
                             </td>
                         </tr>
                     </tbody>
@@ -225,8 +226,8 @@ onMounted(async () => {
                             <td>{{ c.productos_count }}</td>
                             <td><span class="badge" :class="c.activa ? 'badge--exito' : 'badge--error'">{{ c.activa ? 'Activa' : 'Inactiva' }}</span></td>
                             <td class="fila" style="gap:.4rem;">
-                                <button class="btn btn--mini btn--secundario" :disabled="!puedeEditar" @click="editarCat(c)">✏️</button>
-                                <button class="btn btn--mini btn--secundario" :disabled="!puedeEliminar" @click="eliminarCat(c)">🗑️</button>
+                                <button class="btn btn--mini btn--secundario" aria-label="Editar" :disabled="!puedeEditar" @click="editarCat(c)"><Pencil :size="15" /></button>
+                                <button class="btn btn--mini btn--secundario" aria-label="Eliminar" :disabled="!puedeEliminar" @click="eliminarCat(c)"><Trash2 :size="15" /></button>
                             </td>
                         </tr>
                     </tbody>

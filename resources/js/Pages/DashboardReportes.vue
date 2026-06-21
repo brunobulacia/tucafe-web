@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { Download } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -42,8 +43,8 @@ onMounted(async () => {
     <AppLayout titulo="Reportes y Estadísticas">
         <div class="fila-entre">
             <span></span>
-            <button class="btn" :disabled="descargando" @click="descargarPdf">
-                {{ descargando ? 'Generando…' : '⬇ Exportar PDF' }}
+            <button class="btn fila" style="gap:.4rem;" :disabled="descargando" @click="descargarPdf">
+                <Download :size="16" /> {{ descargando ? 'Generando…' : 'Exportar PDF' }}
             </button>
         </div>
 

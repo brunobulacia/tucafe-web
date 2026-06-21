@@ -36,12 +36,13 @@ class PagoController extends Controller
     public function guardarMetodo(Request $request): JsonResponse
     {
         $datos = $request->validate([
-            'tipo' => ['required', Rule::in(['tarjeta', 'qr', 'billetera'])],
+            'tipo' => ['required', Rule::in(['efectivo', 'qr'])],
             'etiqueta' => ['nullable', 'string', 'max:60'],
             'ultimos4' => ['nullable', 'string', 'size:4'],
             'token_externo' => ['nullable', 'string', 'max:120'],
         ], [
             'tipo.required' => 'El tipo de método es obligatorio.',
+            'tipo.in' => 'El método debe ser efectivo o QR.',
             'ultimos4.size' => 'Solo se guardan los últimos 4 dígitos.',
         ]);
 
@@ -102,13 +103,6 @@ class PagoController extends Controller
 
     public function crearPlan(Request $request, Venta $venta): JsonResponse
     {
-        $datos = $request->validate([
-            'numero_cuotas' => ['required', 'integer', 'min:2', 'max:36'],
-        ], [
-            'numero_cuotas.required' => 'Indique el número de cuotas.',
-            'numero_cuotas.min' => 'El plan debe tener al menos 2 cuotas.',
-        ]);
-
         if ($denegado = $this->verificarDueño($venta)) {
             return $denegado;
         }
@@ -119,7 +113,8 @@ class PagoController extends Controller
             return response()->json(['message' => 'La venta ya tiene un plan de pagos.'], 422);
         }
 
-        $n = (int) $datos['numero_cuotas'];
+        // Crédito fijo: 2 plazos del 50% cada uno.
+        $n = 2;
         $total = (float) $venta->total;
         $montoCuota = round($total / $n, 2);
 

@@ -1,8 +1,13 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { router, usePage, Link } from '@inertiajs/vue3';
+import {
+    Coffee, Search, ShoppingCart, LogOut, UserCircle,
+    Type, Contrast, Eye, SunMoon,
+} from 'lucide-vue-next';
 import { useTema } from '@/composables/useTema';
 import { useAuth } from '@/composables/useAuth';
+import { useCarrito } from '@/composables/useCarrito';
 import api from '@/composables/useApi';
 
 defineProps({
@@ -12,6 +17,7 @@ defineProps({
 const page = usePage();
 const { tema, fuente, contraste, aumentarFuente, reducirFuente, alternarContraste } = useTema();
 const { estado, autenticado, iniciar, logout } = useAuth();
+const { cantidadTotal } = useCarrito();
 
 const busqueda = ref('');
 function buscar() {
@@ -48,7 +54,7 @@ onMounted(async () => {
         <header class="cabecera">
             <div class="contenedor cabecera__inner">
                 <Link href="/" class="marca">
-                    <span class="marca__icono" aria-hidden="true">☕</span>
+                    <span class="marca__icono" aria-hidden="true"><Coffee :size="26" :stroke-width="2" /></span>
                     <span class="marca__texto">Tu Café <small>Cotoca</small></span>
                 </Link>
 
@@ -61,14 +67,26 @@ onMounted(async () => {
                         type="search"
                         placeholder="Buscar productos o categorías…"
                     />
-                    <button class="btn" type="submit">Buscar</button>
+                    <button class="btn fila" style="gap:.4rem;" type="submit" aria-label="Buscar">
+                        <Search :size="18" /> <span class="solo-ancho">Buscar</span>
+                    </button>
                 </form>
 
                 <nav class="nav" aria-label="Principal">
                     <Link href="/catalogo" class="nav__link">Menú</Link>
+
+                    <Link href="/carrito" class="nav__carrito" aria-label="Ver carrito">
+                        <ShoppingCart :size="20" />
+                        <span v-if="cantidadTotal" class="contador-badge">{{ cantidadTotal }}</span>
+                    </Link>
+
                     <template v-if="autenticado">
-                        <Link href="/home" class="nav__link">Hola, {{ estado.usuario.nombre }}</Link>
-                        <button type="button" class="btn btn--secundario" @click="cerrarSesion">Salir</button>
+                        <Link href="/home" class="nav__link fila" style="gap:.35rem;">
+                            <UserCircle :size="18" /> {{ estado.usuario.nombre }}
+                        </Link>
+                        <button type="button" class="btn btn--secundario fila" style="gap:.4rem;" @click="cerrarSesion">
+                            <LogOut :size="16" /> Salir
+                        </button>
                     </template>
                     <template v-else>
                         <Link href="/login" class="nav__link">Ingresar</Link>
@@ -81,7 +99,8 @@ onMounted(async () => {
             <div class="barra-accesibilidad">
                 <div class="contenedor fila" style="justify-content: flex-end; flex-wrap: wrap;">
                     <label class="ctrl">
-                        <span>Tema</span>
+                        <SunMoon :size="16" aria-hidden="true" />
+                        <span class="sr-only">Tema</span>
                         <select v-model="tema" class="select select--mini" aria-label="Seleccionar tema">
                             <option value="auto">Día/Noche (auto)</option>
                             <option value="dia">Día</option>
@@ -92,18 +111,20 @@ onMounted(async () => {
                     </label>
 
                     <div class="ctrl" role="group" aria-label="Tamaño de letra">
+                        <Type :size="16" aria-hidden="true" />
                         <button class="btn btn--mini" type="button" @click="reducirFuente" aria-label="Reducir letra">A−</button>
                         <span class="ctrl__valor">{{ fuente.toUpperCase() }}</span>
                         <button class="btn btn--mini" type="button" @click="aumentarFuente" aria-label="Aumentar letra">A+</button>
                     </div>
 
                     <button
-                        class="btn btn--mini"
+                        class="btn btn--mini fila"
+                        style="gap:.35rem;"
                         type="button"
                         :aria-pressed="contraste === 'alto'"
                         @click="alternarContraste"
                     >
-                        {{ contraste === 'alto' ? '◑ Contraste alto' : '◐ Contraste' }}
+                        <Contrast :size="16" /> {{ contraste === 'alto' ? 'Contraste alto' : 'Contraste' }}
                     </button>
                 </div>
             </div>
@@ -119,8 +140,8 @@ onMounted(async () => {
         <footer class="pie">
             <div class="contenedor fila-entre">
                 <span>© {{ new Date().getFullYear() }} Tu Café - Cotoca. Familia Vaca Sánchez.</span>
-                <span class="text-suave" aria-live="polite">
-                    👁 Visitas a esta página:
+                <span class="text-suave fila" style="gap:.4rem;" aria-live="polite">
+                    <Eye :size="16" /> Visitas a esta página:
                     <strong>{{ visitas !== null ? visitas : '—' }}</strong>
                 </span>
             </div>
@@ -142,13 +163,28 @@ onMounted(async () => {
 }
 .marca { display: flex; align-items: center; gap: .5rem; font-weight: 800; font-size: 1.2rem; color: var(--color-texto); }
 .marca:hover { text-decoration: none; }
-.marca__icono { font-size: 1.5rem; }
+.marca__icono { display: inline-flex; color: var(--color-primario); }
 .marca__texto small { display: block; font-size: .65rem; letter-spacing: .15em; color: var(--color-texto-suave); text-transform: uppercase; }
 
 .buscador { display: flex; gap: .5rem; flex: 1 1 280px; max-width: 460px; }
 
 .nav { display: flex; align-items: center; gap: 1rem; }
-.nav__link { font-weight: 600; color: var(--color-texto); }
+.nav__link { font-weight: 600; color: var(--color-texto); display: inline-flex; align-items: center; }
+
+.nav__carrito {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 50%; color: var(--color-texto);
+    transition: background var(--transicion);
+}
+.nav__carrito:hover { background: var(--color-superficie-alt); text-decoration: none; }
+.contador-badge {
+    position: absolute; top: -2px; right: -2px;
+    min-width: 18px; height: 18px; padding: 0 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--color-acento); color: #ffffff;
+    border-radius: 999px; font-size: .68rem; font-weight: 800; line-height: 1;
+    box-shadow: 0 0 0 2px var(--color-superficie);
+}
 
 .barra-accesibilidad {
     background: var(--color-superficie-alt);

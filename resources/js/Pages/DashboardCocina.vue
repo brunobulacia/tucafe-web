@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { Bike, UtensilsCrossed, Play, Check, PartyPopper } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -45,13 +46,16 @@ onUnmounted(() => clearInterval(timer));
     <AppLayout titulo="Cola de Cocina">
         <p v-if="flash" class="alerta alerta--exito" role="status">{{ flash }}</p>
         <p v-if="cargando" class="text-suave">Cargando…</p>
-        <p v-else-if="!cola.length" class="card text-suave">🎉 No hay pedidos pendientes.</p>
+        <p v-else-if="!cola.length" class="card text-suave fila" style="gap:.5rem;"><PartyPopper :size="18" /> No hay pedidos pendientes.</p>
 
         <div v-else class="grid-cards mt-2">
             <article v-for="p in cola" :key="p.id" class="card comanda" :class="`comanda--${p.estado}`">
                 <div class="fila-entre">
                     <strong>#{{ p.id }}</strong>
-                    <span class="badge">{{ p.tipo_servicio === 'delivery' ? '🛵 Delivery' : `🍽️ Mesa ${p.mesa}` }}</span>
+                    <span class="badge fila" style="gap:.3rem;">
+                        <template v-if="p.tipo_servicio === 'delivery'"><Bike :size="14" /> Delivery</template>
+                        <template v-else><UtensilsCrossed :size="14" /> Mesa {{ p.mesa }}</template>
+                    </span>
                 </div>
                 <ul class="items">
                     <li v-for="(i, idx) in p.items" :key="idx">
@@ -60,8 +64,8 @@ onUnmounted(() => clearInterval(timer));
                     </li>
                 </ul>
                 <div class="mt-1">
-                    <button v-if="p.estado === 'pendiente'" class="btn btn--bloque" @click="iniciarPrep(p)">▶ Iniciar preparación</button>
-                    <button v-else class="btn btn--bloque" @click="marcarListo(p)">✓ Marcar listo</button>
+                    <button v-if="p.estado === 'pendiente'" class="btn btn--bloque fila" style="gap:.4rem; justify-content:center;" @click="iniciarPrep(p)"><Play :size="16" /> Iniciar preparación</button>
+                    <button v-else class="btn btn--bloque fila" style="gap:.4rem; justify-content:center;" @click="marcarListo(p)"><Check :size="16" /> Marcar listo</button>
                 </div>
                 <p class="text-suave mt-1" style="font-size:.8rem;">{{ p.estado.replace('_',' ') }} · {{ p.creado }}</p>
             </article>

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { Pencil, Trash2 } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -100,8 +101,8 @@ onMounted(async () => {
                     </button>
                 </div>
                 <div class="mt-1 fila" style="gap:.4rem;">
-                    <button class="btn btn--mini btn--secundario" :disabled="!puedeEditar" @click="form = { id: m.id, numero: m.numero, capacidad: m.capacidad }">✏️</button>
-                    <button class="btn btn--mini btn--secundario" :disabled="!puedeEliminar" @click="eliminar(m)">🗑️</button>
+                    <button class="btn btn--mini btn--secundario" aria-label="Editar" :disabled="!puedeEditar" @click="form = { id: m.id, numero: m.numero, capacidad: m.capacidad }"><Pencil :size="15" /></button>
+                    <button class="btn btn--mini btn--secundario" aria-label="Eliminar" :disabled="!puedeEliminar" @click="eliminar(m)"><Trash2 :size="15" /></button>
                 </div>
             </article>
         </div>

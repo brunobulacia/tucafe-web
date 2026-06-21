@@ -12,8 +12,8 @@ return new class extends Migration
         Schema::create('metodo_pago', function (Blueprint $table) {
             $table->id();
             $table->foreignId('usuario_id')->constrained('usuario')->cascadeOnDelete();
-            $table->enum('tipo', ['tarjeta', 'qr', 'billetera']);
-            $table->string('etiqueta', 60)->nullable();      // ej. "Visa personal"
+            $table->enum('tipo', ['efectivo', 'qr']);
+            $table->string('etiqueta', 60)->nullable();      // ej. "Mi billetera QR"
             $table->string('ultimos4', 4)->nullable();
             $table->string('token_externo', 120)->nullable(); // token de la pasarela
             $table->boolean('activo')->default(true);

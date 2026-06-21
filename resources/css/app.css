@@ -14,20 +14,22 @@
    ========================================================================= */
 
 :root {
-    /* Paleta base — tema Día (claro) */
-    --color-fondo: #faf6f0;
+    /* Paleta base — tema Día (claro). Naranja apetitoso + acento teal. */
+    --color-fondo: #fff8f3;
     --color-superficie: #ffffff;
-    --color-superficie-alt: #f3ece2;
-    --color-borde: #e4d8c8;
-    --color-texto: #2b2118;
-    --color-texto-suave: #6b5d4d;
-    --color-primario: #7b3f00;      /* café tostado */
-    --color-primario-hover: #5e2f00;
+    --color-superficie-alt: #fff1e6;
+    --color-borde: #f1e4d7;
+    --color-texto: #1c1917;
+    --color-texto-suave: #6b5f54;
+    --color-primario: #ea580c;          /* naranja (botones) — texto blanco */
+    --color-primario-hover: #c2410c;
     --color-primario-texto: #ffffff;
-    --color-acento: #d9a441;        /* dorado */
-    --color-exito: #2e7d32;
+    --color-enlace: #c2410c;            /* naranja oscuro para enlaces (AA en texto chico) */
+    --color-acento: #0f766e;            /* teal (AA con texto blanco) */
+    --color-acento-suave: #ccfbf1;
+    --color-exito: #15803d;
     --color-error: #c62828;
-    --color-aviso: #ef6c00;
+    --color-aviso: #b45309;
     --color-info: #1565c0;
 
     /* Escala tipográfica (base ajustable por accesibilidad) */
@@ -35,60 +37,66 @@
     --fuente-familia: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
     /* Formas */
-    --radio: 12px;
-    --radio-sm: 8px;
-    --sombra: 0 4px 16px rgba(43, 33, 24, 0.08);
-    --sombra-fuerte: 0 8px 28px rgba(43, 33, 24, 0.16);
+    --radio: 14px;
+    --radio-sm: 10px;
+    --sombra: 0 4px 16px rgba(28, 25, 23, 0.07);
+    --sombra-fuerte: 0 12px 32px rgba(234, 88, 12, 0.16);
     --transicion: 160ms ease;
     --max-ancho: 1180px;
 }
 
 /* ---- Tema Noche (oscuro) ---- */
 [data-tema='noche'] {
-    --color-fondo: #1a1510;
-    --color-superficie: #241d16;
-    --color-superficie-alt: #2e251c;
-    --color-borde: #3d3326;
-    --color-texto: #f2e9dd;
-    --color-texto-suave: #b6a690;
-    --color-primario: #d9a441;
-    --color-primario-hover: #c2902f;
-    --color-primario-texto: #1a1510;
-    --color-acento: #e8c170;
-    --sombra: 0 4px 16px rgba(0, 0, 0, 0.45);
-    --sombra-fuerte: 0 8px 28px rgba(0, 0, 0, 0.6);
+    --color-fondo: #17120f;
+    --color-superficie: #211a16;
+    --color-superficie-alt: #2c231d;
+    --color-borde: #3a2f27;
+    --color-texto: #f6efe9;
+    --color-texto-suave: #bca89a;
+    --color-primario: #fb923c;          /* naranja claro sobre oscuro */
+    --color-primario-hover: #f97316;
+    --color-primario-texto: #1a120c;    /* texto oscuro sobre naranja claro (AA) */
+    --color-enlace: #fdba74;
+    --color-acento: #2dd4bf;
+    --color-acento-suave: #134e4a;
+    --sombra: 0 4px 16px rgba(0, 0, 0, 0.5);
+    --sombra-fuerte: 0 12px 32px rgba(0, 0, 0, 0.65);
 }
 
 /* ---- Tema Niños (vivo) ---- */
 [data-tema='ninos'] {
-    --color-fondo: #fff7e6;
+    --color-fondo: #fff7ec;
     --color-superficie: #ffffff;
-    --color-superficie-alt: #ffeccc;
-    --color-borde: #ffd58a;
-    --color-texto: #3a2a12;
-    --color-texto-suave: #8a6a3a;
-    --color-primario: #ff7a00;
-    --color-primario-hover: #e56a00;
-    --color-primario-texto: #ffffff;
-    --color-acento: #2ec4b6;
+    --color-superficie-alt: #ffe9d1;
+    --color-borde: #ffd8a8;
+    --color-texto: #2a1a0c;
+    --color-texto-suave: #7c5a36;
+    --color-primario: #f97316;          /* naranja vivo con texto OSCURO (AA) */
+    --color-primario-hover: #ea580c;
+    --color-primario-texto: #1c1207;
+    --color-enlace: #c2410c;
+    --color-acento: #0ea5a3;
+    --color-acento-suave: #cffafe;
     --fuente-base: 18px;
-    --radio: 18px;
-    --radio-sm: 12px;
+    --radio: 22px;
+    --radio-sm: 14px;
     --fuente-familia: 'Nunito', 'Comic Sans MS', system-ui, sans-serif;
 }
 
-/* ---- Tema Jóvenes / Adultos (sobrio) ---- */
+/* ---- Tema Jóvenes / Adultos (sobrio, naranja profundo) ---- */
 [data-tema='jovenes'] {
-    --color-fondo: #f5f3f0;
+    --color-fondo: #f8f5f2;
     --color-superficie: #ffffff;
-    --color-superficie-alt: #ebe7e1;
-    --color-borde: #ddd6cc;
-    --color-texto: #211c17;
+    --color-superficie-alt: #efe9e3;
+    --color-borde: #ddd4ca;
+    --color-texto: #1f1b18;
     --color-texto-suave: #5f574d;
-    --color-primario: #4e342e;
-    --color-primario-hover: #3a2621;
+    --color-primario: #c2410c;
+    --color-primario-hover: #9a3412;
     --color-primario-texto: #ffffff;
-    --color-acento: #a1887f;
+    --color-enlace: #9a3412;
+    --color-acento: #0f766e;
+    --color-acento-suave: #d1fae5;
 }
 
 /* ---- Accesibilidad: escala de fuente ---- */
@@ -136,7 +144,7 @@ body {
     transition: background var(--transicion), color var(--transicion);
 }
 
-a { color: var(--color-primario); text-decoration: none; }
+a { color: var(--color-enlace); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
 h1, h2, h3, h4 { line-height: 1.2; margin: 0 0 .5em; }

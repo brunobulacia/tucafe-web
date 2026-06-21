@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { Pencil } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -154,7 +155,7 @@ onMounted(async () => {
                                 </button>
                             </td>
                             <td>
-                                <button class="btn btn--mini btn--secundario" :disabled="!puedeEditar" @click="editar(u)">✏️</button>
+                                <button class="btn btn--mini btn--secundario" aria-label="Editar" :disabled="!puedeEditar" @click="editar(u)"><Pencil :size="15" /></button>
                             </td>
                         </tr>
                     </tbody>

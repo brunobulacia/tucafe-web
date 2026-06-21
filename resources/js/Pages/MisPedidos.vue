@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import { Bike, UtensilsCrossed } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -59,8 +60,9 @@ onMounted(async () => {
                     <strong>Pedido #{{ p.id }}</strong>
                     <span class="badge" :class="claseEstado(p.estado)">{{ p.estado.replace('_', ' ') }}</span>
                 </div>
-                <p class="text-suave">
-                    {{ p.tipo_servicio === 'delivery' ? '🛵 Delivery' : `🍽️ Mesa ${p.mesa}` }}
+                <p class="text-suave fila" style="gap:.4rem;">
+                    <template v-if="p.tipo_servicio === 'delivery'"><Bike :size="16" /> Delivery</template>
+                    <template v-else><UtensilsCrossed :size="16" /> Mesa {{ p.mesa }}</template>
                     · {{ p.creado }}
                 </p>
                 <ul class="detalle">

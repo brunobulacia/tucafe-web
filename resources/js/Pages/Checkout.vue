@@ -5,12 +5,11 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
 import { useCarrito } from '@/composables/useCarrito';
-import { Rol } from '@/constants';
 
-const { iniciar, autenticado, estado } = useAuth();
+const { iniciar, autenticado } = useAuth();
 const { items, subtotal, aPayload, vaciar } = useCarrito();
 
-const tipoServicio = ref('delivery');
+const tipoServicio = ref('local');
 const mesaId = ref('');
 const mesasLibres = ref([]);
 const delivery = ref({ direccion: '', referencia: '', telefono_contacto: '', nombre_receptor: '', costo_envio: 10 });
@@ -19,16 +18,16 @@ const errores = ref({});
 const errorGeneral = ref('');
 const enviando = ref(false);
 
-const esVendedor = computed(() => estado.usuario?.rol_id === Rol.VENDEDOR);
 const total = computed(() => subtotal.value + (tipoServicio.value === 'delivery' ? Number(delivery.value.costo_envio || 0) : 0));
 
 function precio(n) { return `Bs ${Number(n).toFixed(2)}`; }
 
 async function cargarMesas() {
+    if (mesasLibres.value.length) return;
     try {
         const { data } = await api.get('/pedidos-mesas-libres');
         mesasLibres.value = data.filter((m) => m.estado === 'libre');
-    } catch { /* cliente no tiene acceso a mesas */ }
+    } catch { /* sin acceso a mesas */ }
 }
 
 async function confirmar() {
@@ -48,8 +47,13 @@ async function confirmar() {
         vaciar();
         router.visit(`/mis-pedidos?nuevo=${data.id}`);
     } catch (e) {
-        if (e.response?.status === 422) errores.value = e.response.data.errors || {};
-        errorGeneral.value = e.response?.data?.message || 'No se pudo confirmar el pedido.';
+        if (e.response?.status === 422) {
+            // Errores por campo (ya en español); no mostramos el mensaje agregado de Laravel.
+            errores.value = e.response.data.errors || {};
+            errorGeneral.value = 'Revisá los datos marcados en rojo.';
+        } else {
+            errorGeneral.value = e.response?.data?.message || 'No se pudo confirmar el pedido.';
+        }
     } finally {
         enviando.value = false;
     }
@@ -59,10 +63,7 @@ onMounted(async () => {
     await iniciar();
     if (!autenticado.value) { router.visit('/login'); return; }
     if (!items.value.length) { router.visit('/carrito'); return; }
-    if (esVendedor.value) {
-        tipoServicio.value = 'local';
-        await cargarMesas();
-    }
+    await cargarMesas();
 });
 </script>
 
@@ -75,7 +76,7 @@ onMounted(async () => {
                 <p v-if="errorGeneral" class="alerta alerta--error">{{ errorGeneral }}</p>
 
                 <div class="fila mt-1">
-                    <label v-if="esVendedor" class="fila" style="gap:.4rem;">
+                    <label class="fila" style="gap:.4rem;">
                         <input v-model="tipoServicio" type="radio" value="local" @change="cargarMesas" /> En el local (mesa)
                     </label>
                     <label class="fila" style="gap:.4rem;">
@@ -90,6 +91,9 @@ onMounted(async () => {
                         <option value="" disabled>Seleccioná una mesa libre</option>
                         <option v-for="m in mesasLibres" :key="m.id" :value="m.id">Mesa {{ m.numero }} ({{ m.capacidad }} pers.)</option>
                     </select>
+                    <p v-if="!mesasLibres.length" class="text-suave" style="font-size:.85rem; margin-top:.35rem;">
+                        No hay mesas libres en este momento.
+                    </p>
                     <p v-if="errores.mesa_id" class="error-text">{{ errores.mesa_id[0] }}</p>
                 </div>
 

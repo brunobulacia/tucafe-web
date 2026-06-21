@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { MapPin, Phone, Bike } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -55,9 +56,9 @@ onUnmounted(() => clearInterval(timer));
                     <strong>Envío #{{ d.id }} (pedido #{{ d.pedido_id }})</strong>
                     <span class="badge" :class="claseEstado(d.estado)">{{ d.estado.replace('_',' ') }}</span>
                 </div>
-                <p>📍 {{ d.direccion }}<br><small class="text-suave">{{ d.referencia }}</small></p>
-                <p class="text-suave">📞 {{ d.telefono_contacto }} · {{ d.cliente }}</p>
-                <p class="text-suave">Envío: {{ precioBs(d.costo_envio) }} <span v-if="d.repartidor">· 🛵 {{ d.repartidor }}</span></p>
+                <p class="fila" style="gap:.4rem; align-items:flex-start;"><MapPin :size="16" style="margin-top:.2rem;" /> <span>{{ d.direccion }}<br><small class="text-suave">{{ d.referencia }}</small></span></p>
+                <p class="text-suave fila" style="gap:.4rem;"><Phone :size="15" /> {{ d.telefono_contacto }} · {{ d.cliente }}</p>
+                <p class="text-suave fila" style="gap:.4rem;">Envío: {{ precioBs(d.costo_envio) }} <span v-if="d.repartidor" class="fila" style="gap:.3rem;">· <Bike :size="15" /> {{ d.repartidor }}</span></p>
                 <p v-if="d.motivo_fallo" class="error-text">Fallo: {{ d.motivo_fallo }}</p>
 
                 <div class="fila mt-1" style="gap:.4rem; flex-wrap:wrap;">

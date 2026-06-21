@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
+import { RefreshCw } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
@@ -39,7 +40,7 @@ onMounted(async () => {
                 <option value="acceso_recurso">Acceso a recurso</option>
                 <option value="accion">Acción</option>
             </select>
-            <button class="btn btn--secundario" @click="cargar">↻</button>
+            <button class="btn btn--secundario" aria-label="Actualizar" @click="cargar"><RefreshCw :size="16" /></button>
         </div>
 
         <div class="card mt-2" style="overflow-x:auto;">

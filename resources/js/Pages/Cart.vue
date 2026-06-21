@@ -1,5 +1,6 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
+import { Trash2, ArrowRight } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { useCarrito } from '@/composables/useCarrito';
 
@@ -31,7 +32,7 @@ function precio(n) { return `Bs ${Number(n).toFixed(2)}`; }
                                        @input="cambiarCantidad(i.producto_id, parseInt($event.target.value) || 1)" />
                             </td>
                             <td>{{ precio(i.precio * i.cantidad) }}</td>
-                            <td><button class="btn btn--mini btn--secundario" @click="quitar(i.producto_id)">🗑️</button></td>
+                            <td><button class="btn btn--mini btn--secundario" :aria-label="`Quitar ${i.nombre}`" @click="quitar(i.producto_id)"><Trash2 :size="16" /></button></td>
                         </tr>
                     </tbody>
                 </table>
@@ -41,7 +42,9 @@ function precio(n) { return `Bs ${Number(n).toFixed(2)}`; }
                 <button class="btn btn--secundario" @click="vaciar">Vaciar carrito</button>
                 <div class="fila" style="gap:1.5rem;">
                     <strong style="font-size:1.2rem;">Subtotal: {{ precio(subtotal) }}</strong>
-                    <button class="btn" @click="router.visit('/checkout')">Continuar al pago →</button>
+                    <button class="btn fila" style="gap:.4rem;" @click="router.visit('/checkout')">
+                        Continuar al pago <ArrowRight :size="18" />
+                    </button>
                 </div>
             </div>
         </div>

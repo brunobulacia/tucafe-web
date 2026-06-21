@@ -27,6 +27,11 @@ export function useCarrito() {
         cantidadTotal: computed(() => estado.items.reduce((s, i) => s + i.cantidad, 0)),
         subtotal: computed(() => estado.items.reduce((s, i) => s + i.precio * i.cantidad, 0)),
 
+        /** Cantidad actual de un producto en el carrito (0 si no está). */
+        cantidadDe(productoId) {
+            return estado.items.find((i) => i.producto_id === productoId)?.cantidad ?? 0;
+        },
+
         agregar(producto, cantidad = 1) {
             const existe = estado.items.find((i) => i.producto_id === producto.id);
             if (existe) {
