@@ -66,6 +66,7 @@ class CatalogoController extends Controller
             'descripcion' => $producto->descripcion,
             'precio' => (float) $producto->precio,
             'imagen' => $producto->imagen,
+            'imagen_url' => $producto->imagen_url,
             'categoria_id' => $producto->categoria_id,
         ];
     }

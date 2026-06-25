@@ -5,9 +5,11 @@ import { Check, QrCode } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { useConfirm } from '@/composables/useUI';
 import { precioBs } from '@/constants';
 
 const { iniciar, autenticado } = useAuth();
+const { confirmar } = useConfirm();
 
 const ventas = ref([]);
 const metodos = ref([]);
@@ -49,7 +51,12 @@ async function pagarVenta(v) {
     qr.value = data;
 }
 async function crearPlan(v) {
-    if (!confirm('Se generará un plan a crédito en 2 cuotas del 50% cada una. ¿Confirmar?')) return;
+    const ok = await confirmar({
+        titulo: 'Pagar a crédito',
+        mensaje: 'Se generará un plan en 2 cuotas del 50% cada una. ¿Confirmás?',
+        confirmarTexto: 'Crear plan',
+    });
+    if (!ok) return;
     try {
         await api.post(`/ventas/${v.id}/plan`, {});
         await cargar();

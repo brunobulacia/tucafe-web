@@ -9,6 +9,8 @@ import { useTema } from '@/composables/useTema';
 import { useAuth } from '@/composables/useAuth';
 import { useCarrito } from '@/composables/useCarrito';
 import api from '@/composables/useApi';
+import ToastHost from '@/Components/ToastHost.vue';
+import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 
 defineProps({
     titulo: { type: String, default: '' },
@@ -50,6 +52,9 @@ onMounted(async () => {
 <template>
     <div class="layout">
         <a href="#contenido" class="sr-only">Saltar al contenido</a>
+
+        <ToastHost />
+        <ConfirmDialog />
 
         <header class="cabecera">
             <div class="contenedor cabecera__inner">

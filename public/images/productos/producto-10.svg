@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">
+  <defs>
+    <linearGradient id="g10" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a3c12"/><stop offset="1" stop-color="#d98a23"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#g10)"/>
+  <circle cx="300" cy="205" r="150" fill="#ffffff" opacity="0.12"/>
+  
+<path d="M180 300 L300 110 L420 300 Z" fill="#e7b96a"/>
+<path d="M196 286 L300 140 L404 286 Z" fill="#f6e1b3"/>
+<path d="M205 286 H395 L300 175 Z" fill="#cf5a3a"/>
+<path d="M205 274 q24 -16 48 0 q24 16 48 0 q24 -16 48 0 q24 16 46 0 v18 H205 Z" fill="#5aa84a"/>
+<rect x="205" y="290" width="190" height="14" fill="#e7b96a"/>
+<circle cx="300" cy="120" r="0" />
+  <text x="30" y="420" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">Sándwich de pollo</text>
+</svg>

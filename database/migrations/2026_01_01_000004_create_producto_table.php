@@ -16,6 +16,7 @@ return new class extends Migration
             $table->boolean('disponible')->default(true);
             $table->string('imagen', 200)->nullable();
             $table->foreignId('categoria_id')->constrained('categoria')->restrictOnDelete();
+            $table->softDeletes();
         });
     }
 

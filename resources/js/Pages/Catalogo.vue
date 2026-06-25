@@ -73,7 +73,7 @@ onMounted(() => cargar(props.q));
                 <div class="grid-cards mt-2">
                     <article v-for="p in cat.productos" :key="p.id" class="card producto">
                         <div class="producto__img">
-                            <img v-if="p.imagen" :src="`/images/productos/${p.imagen}`" :alt="p.nombre" />
+                            <img v-if="p.imagen_url" :src="p.imagen_url" :alt="p.nombre" />
                             <Coffee v-else :size="40" :stroke-width="1.5" />
                         </div>
                         <h3>{{ p.nombre }}</h3>

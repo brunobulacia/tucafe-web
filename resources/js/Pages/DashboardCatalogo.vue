@@ -5,8 +5,11 @@ import { Pencil, Trash2 } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { useConfirm, useToast } from '@/composables/useUI';
 
 const { iniciar, autenticado, puede } = useAuth();
+const { confirmar } = useConfirm();
+const toast = useToast();
 
 const categorias = ref([]);
 const productos = ref([]);
@@ -18,6 +21,22 @@ const formCat = ref({ id: null, nombre: '', descripcion: '', activa: true });
 const formProd = ref({ id: null, nombre: '', descripcion: '', precio: '', disponible: true, categoria_id: '' });
 const erroresCat = ref({});
 const erroresProd = ref({});
+
+// Imagen del producto (subida).
+const imagenFile = ref(null);
+const imagenPreview = ref(null);
+const inputImagen = ref(null);
+
+function onImagenChange(e) {
+    const file = e.target.files?.[0] ?? null;
+    imagenFile.value = file;
+    imagenPreview.value = file ? URL.createObjectURL(file) : imagenPreview.value;
+}
+function limpiarImagen() {
+    imagenFile.value = null;
+    imagenPreview.value = null;
+    if (inputImagen.value) inputImagen.value.value = '';
+}
 
 const puedeCrear = computed(() => puede('catalogo', 'crear'));
 const puedeEditar = computed(() => puede('catalogo', 'editar'));
@@ -58,12 +77,19 @@ async function guardarCat() {
     }
 }
 async function eliminarCat(cat) {
-    if (!confirm(`¿Eliminar la categoría "${cat.nombre}"?`)) return;
+    const ok = await confirmar({
+        titulo: 'Eliminar categoría',
+        mensaje: `¿Seguro que querés eliminar la categoría "${cat.nombre}"?`,
+        confirmarTexto: 'Eliminar',
+        peligro: true,
+    });
+    if (!ok) return;
     try {
         await api.delete(`/admin/categorias/${cat.id}`);
+        toast.exito('Categoría eliminada.');
         await cargar();
     } catch (e) {
-        mensaje.value = e.response?.data?.message || 'No se pudo eliminar.';
+        toast.error(e.response?.data?.message || 'No se pudo eliminar.');
     }
 }
 
@@ -74,18 +100,31 @@ function editarProd(p) {
         precio: p.precio, disponible: p.disponible, categoria_id: p.categoria_id,
     };
     erroresProd.value = {};
+    imagenFile.value = null;
+    imagenPreview.value = p.imagen_url ?? null;
+    if (inputImagen.value) inputImagen.value.value = '';
 }
 function nuevoProd() {
     formProd.value = { id: null, nombre: '', descripcion: '', precio: '', disponible: true, categoria_id: categorias.value[0]?.id ?? '' };
     erroresProd.value = {};
+    limpiarImagen();
 }
 async function guardarProd() {
     erroresProd.value = {};
     try {
+        const fd = new FormData();
+        fd.append('nombre', formProd.value.nombre ?? '');
+        fd.append('descripcion', formProd.value.descripcion ?? '');
+        fd.append('precio', formProd.value.precio ?? '');
+        fd.append('categoria_id', formProd.value.categoria_id ?? '');
+        fd.append('disponible', formProd.value.disponible ? '1' : '0');
+        if (imagenFile.value) fd.append('imagen', imagenFile.value);
+
         if (formProd.value.id) {
-            await api.put(`/admin/productos/${formProd.value.id}`, formProd.value);
+            fd.append('_method', 'PUT'); // method spoofing: multipart no viaja en PUT real
+            await api.post(`/admin/productos/${formProd.value.id}`, fd);
         } else {
-            await api.post('/admin/productos', formProd.value);
+            await api.post('/admin/productos', fd);
         }
         mensaje.value = 'Producto guardado.';
         nuevoProd();
@@ -100,10 +139,20 @@ async function toggleProd(p) {
     await cargar();
 }
 async function eliminarProd(p) {
-    if (!confirm(`¿Eliminar el producto "${p.nombre}"?`)) return;
-    const { data } = await api.delete(`/admin/productos/${p.id}`);
-    mensaje.value = data.message || 'Producto eliminado.';
-    await cargar();
+    const ok = await confirmar({
+        titulo: 'Eliminar producto',
+        mensaje: `¿Seguro que querés eliminar "${p.nombre}"?`,
+        confirmarTexto: 'Eliminar',
+        peligro: true,
+    });
+    if (!ok) return;
+    try {
+        const { data } = await api.delete(`/admin/productos/${p.id}`);
+        toast.exito(data.message || 'Producto eliminado.');
+        await cargar();
+    } catch (e) {
+        toast.error(e.response?.data?.message || 'No se pudo eliminar.');
+    }
 }
 
 function precio(n) { return `Bs ${Number(n).toFixed(2)}`; }
@@ -157,6 +206,23 @@ onMounted(async () => {
                             <p v-if="erroresProd.categoria_id" class="error-text">{{ erroresProd.categoria_id[0] }}</p>
                         </div>
                     </div>
+                    <div class="campo">
+                        <label class="label">Imagen <span class="text-suave" style="font-weight:400;">(JPG, PNG o WEBP · máx 2 MB)</span></label>
+                        <div class="fila" style="align-items:flex-start; gap:1rem;">
+                            <div class="img-preview">
+                                <img v-if="imagenPreview" :src="imagenPreview" alt="Vista previa" />
+                                <span v-else class="text-suave" style="font-size:.8rem;">Sin imagen</span>
+                            </div>
+                            <div style="flex:1;">
+                                <input ref="inputImagen" class="input" type="file"
+                                       accept="image/jpeg,image/png,image/webp" @change="onImagenChange" />
+                                <button v-if="imagenPreview" type="button" class="btn btn--mini btn--secundario mt-1" @click="limpiarImagen">
+                                    Quitar imagen
+                                </button>
+                                <p v-if="erroresProd.imagen" class="error-text">{{ erroresProd.imagen[0] }}</p>
+                            </div>
+                        </div>
+                    </div>
                     <label class="fila" style="gap:.5rem;">
                         <input v-model="formProd.disponible" type="checkbox" /> Disponible
                     </label>
@@ -170,10 +236,14 @@ onMounted(async () => {
             <div class="card" style="overflow-x:auto;">
                 <table class="tabla">
                     <thead>
-                        <tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Estado</th><th></th></tr>
+                        <tr><th></th><th>Producto</th><th>Categoría</th><th>Precio</th><th>Estado</th><th></th></tr>
                     </thead>
                     <tbody>
                         <tr v-for="p in productos" :key="p.id">
+                            <td>
+                                <img v-if="p.imagen_url" :src="p.imagen_url" :alt="p.nombre" class="thumb" />
+                                <span v-else class="thumb thumb--vacio"></span>
+                            </td>
                             <td>{{ p.nombre }}</td>
                             <td>{{ p.categoria?.nombre }}</td>
                             <td>{{ precio(p.precio) }}</td>
@@ -241,4 +311,18 @@ onMounted(async () => {
 .grid-dos { display: grid; grid-template-columns: 360px 1fr; gap: 1.25rem; align-items: start; }
 .btn--mini { padding: .3rem .6rem; font-size: .85rem; }
 @media (max-width: 820px) { .grid-dos { grid-template-columns: 1fr; } }
+
+.img-preview {
+    width: 88px; height: 88px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    border: 1px dashed var(--color-borde); border-radius: var(--radio-sm);
+    overflow: hidden; background: var(--color-superficie-alt);
+}
+.img-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+.thumb {
+    width: 46px; height: 46px; border-radius: 8px; object-fit: cover; display: block;
+    background: var(--color-superficie-alt); border: 1px solid var(--color-borde);
+}
+.thumb--vacio { display: inline-block; }
 </style>

@@ -38,7 +38,7 @@ class CatalogoSeeder extends Seeder
             );
 
             foreach ($productos as [$nombre, $desc, $precio]) {
-                Producto::updateOrCreate(
+                $producto = Producto::updateOrCreate(
                     ['nombre' => $nombre],
                     [
                         'descripcion' => $desc,
@@ -47,6 +47,12 @@ class CatalogoSeeder extends Seeder
                         'categoria_id' => $categoria->id,
                     ],
                 );
+
+                // Ilustración SVG pregenerada en public/images/productos/.
+                $imagen = "producto-{$producto->id}.svg";
+                if (file_exists(public_path("images/productos/{$imagen}"))) {
+                    $producto->update(['imagen' => $imagen]);
+                }
             }
         }
     }

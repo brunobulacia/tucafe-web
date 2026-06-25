@@ -5,9 +5,12 @@ import { Bike, UtensilsCrossed } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { useConfirm, useToast } from '@/composables/useUI';
 import { precioBs } from '@/constants';
 
 const { iniciar, autenticado } = useAuth();
+const { confirmar } = useConfirm();
+const toast = useToast();
 const pedidos = ref([]);
 const cargando = ref(true);
 const nuevoId = Number(new URLSearchParams(window.location.search).get('nuevo')) || null;
@@ -23,12 +26,20 @@ async function cargar() {
 }
 
 async function cancelar(p) {
-    if (!confirm(`¿Cancelar el pedido #${p.id}?`)) return;
+    const ok = await confirmar({
+        titulo: 'Cancelar pedido',
+        mensaje: `¿Seguro que querés cancelar el pedido #${p.id}?`,
+        confirmarTexto: 'Cancelar pedido',
+        cancelarTexto: 'Volver',
+        peligro: true,
+    });
+    if (!ok) return;
     try {
         await api.patch(`/pedidos/${p.id}/cancelar`);
+        toast.exito(`Pedido #${p.id} cancelado.`);
         await cargar();
     } catch (e) {
-        alert(e.response?.data?.message || 'No se pudo cancelar.');
+        toast.error(e.response?.data?.message || 'No se pudo cancelar.');
     }
 }
 

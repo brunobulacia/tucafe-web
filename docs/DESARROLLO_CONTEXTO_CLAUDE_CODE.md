@@ -28,8 +28,14 @@ entre dos copropietarios, cada uno con su equipo de cocineras y meseras por turn
 Problema a resolver: gestión manual de pedidos, mesas, cobros, deudores y la
 distribución a domicilio.
 
+> **⚠️ Este documento es la especificación de planificación original.** El estado real
+> implementado y todas las decisiones tomadas durante el desarrollo están en la
+> **§9 "Estado de Implementación y Decisiones"** (al final) y en `CLAUDE.md`. Ante
+> cualquier diferencia, manda la §9.
+
 **Stack objetivo (idéntico al proyecto-ejemplo):**
-- **PHP 8.2 + Laravel 12** — backend, capa de negocio + datos (MVC)
+- **PHP 8.4 + Laravel 12** — backend, capa de negocio + datos (MVC). *(La spec original*
+  *decía 8.2; el entorno real es 8.4.)*
 - **Inertia.js 2** — puente SPA entre Laravel y Vue
 - **Vue** — frontend reactivo (MVVM)
 - **JWT** (`tymon/jwt-auth`) — autenticación por token con `rol_id` en el payload
@@ -301,11 +307,13 @@ tu-cafe-web/
 - **Actores:** Vendedor, Cliente, Sistema PagoFácil.
 - **Precondición:** venta `pendiente`. Para QR, callback expuesto.
 - **Flujo principal:**
-  1. **Registro de método de pago:** el usuario guarda métodos (`metodo_pago`:
-     tarjeta/QR/billetera) — solo `ultimos4` + `token_externo`, nunca datos sensibles.
+  1. **Registro de método de pago:** el usuario guarda métodos (`metodo_pago`).
+     **Decisión final (§9): solo `efectivo` y `qr`** — sin tarjeta ni billetera.
+     PCI-safe: solo `ultimos4` + `token_externo`, nunca datos sensibles.
   2. **Pago único:** se genera el cobro (QR PagoFácil o registro manual) por el total.
-  3. **Plan de pagos:** para crédito, crea `plan_pago` (total, número de cuotas, monto
-     por cuota) y su cronograma de `cuota`s con vencimientos.
+  3. **Plan de pagos:** para crédito, crea `plan_pago` y su cronograma de `cuota`s.
+     **Decisión final (§9): plan fijo de 2 cuotas del 50%** cada una (no se pide el
+     número de cuotas).
   4. El cliente paga; PagoFácil confirma vía **callback** (`PagoController@callback`).
   5. Inserta `pago`, lo asocia a la cuota, actualiza saldo y, si cubre el total, marca
      la venta `pagado`.
@@ -460,3 +468,130 @@ No se describen aquí en detalle gráfico; se generarán a partir del código:
 - Diagrama de **Despliegue** (servidor web + app Laravel + PostgreSQL + callback)
 - Diagrama de **Componentes/Paquetes** (subsistemas)
 - Diseño **procedimental** de flujos complejos (pago con cuotas, callback, despacho delivery)
+
+---
+
+## 9. Estado de Implementación y Decisiones (autoritativo)
+
+> Esta sección refleja **lo realmente construido** y **todas las decisiones tomadas**
+> durante el desarrollo. Ante cualquier diferencia con las §1–§8, **manda la §9**.
+> Cumple los **10 requisitos** del proyecto y la **arquitectura de 3 capas**.
+
+### 9.1 Entorno real
+
+- **PHP 8.4** + Laravel 12, **PostgreSQL 16** (BD `tucafe_db`, usuario local `bulacia`,
+  auth *trust* sin contraseña en dev).
+- **Node 22**, Vite 7. Front: Inertia 2 + Vue 3 + Ziggy + **Lucide** (`lucide-vue-next`).
+- La carpeta del proyecto contiene `#` (`Proyecto #2`) — ver §9.7 (afecta a Vite).
+
+### 9.2 Cómo correr el proyecto (IMPORTANTE)
+
+```bash
+# UN solo comando (recomendado): Vite recompila al guardar + Laravel
+npm run start          # = concurrently: "vite build --watch" + "php artisan serve"
+
+# o en dos terminales:
+npm run watch          # vite build --watch  (recompila al guardar)
+php artisan serve      # http://127.0.0.1:8000
+```
+
+- **NO usar `npm run dev`** (dev server de Vite): el `#` de la ruta lo rompe
+  (`@vite/client` 404, "Failed to resolve module 'vue'", pantalla blanca). Ver §9.7.
+- Si aparece pantalla blanca: `rm -f public/hot` (ese archivo apunta al dev server roto).
+- **No hay HMR**: tras guardar, refrescar el navegador (Vite recompila en ~1s).
+
+### 9.3 Pagos — decisiones finales (sobre CU7)
+
+- **Métodos de pago: solo `efectivo` y `qr`.** Se quitó `tarjeta` y `billetera`.
+  El enum `metodo_pago.tipo` y la validación de `PagoController::guardarMetodo` lo reflejan.
+  El form de "Mis pagos" no pide "últimos 4 dígitos".
+- **Crédito = plan fijo de 2 cuotas del 50%** cada una. `PagoController::crearPlan`
+  fuerza `n = 2`; el front ya no pregunta cuántas cuotas.
+- **PagoFácil corre en modo simulado** (sin credenciales reales en `.env`). Los procesos
+  (registro de método, pago único QR, plan de cuotas, callback) están completos; el QR es
+  un placeholder y se confirma con `POST /api/pagos/{pago}/simular-confirmacion`.
+
+### 9.4 Catálogo: imágenes y rutas (clave para el despliegue)
+
+- **El frontend nunca arma rutas de imagen.** El backend devuelve la **URL absoluta** en
+  `imagen_url` (accessor `Producto::getImagenUrlAttribute()` con `asset()`, basado en
+  **`APP_URL`**). Funciona en cualquier dominio/subcarpeta.
+- **Al desplegar en el servidor del docente:** poner `APP_URL` con la URL real, luego
+  `php artisan config:clear && php artisan migrate --seed && npm run build`.
+  `public/images/productos/` debe ser **escribible** (para las subidas).
+- **Imágenes base:** ilustraciones flat **SVG** generadas, una por producto
+  (`public/images/productos/producto-{id}.svg`); `CatalogoSeeder` las asigna (sobreviven a
+  `migrate:fresh`).
+- **Subida desde el panel** (`DashboardCatalogo.vue`): producto vía `multipart/form-data`
+  (con `_method=PUT` al editar). `ProductoController::guardarImagen()` guarda en
+  `public/images/productos/` como `prod-xxxx.{ext}` (JPG/PNG/WEBP, máx 2 MB). Validado en
+  `ProductoRequest`.
+
+### 9.5 UI / Diseño — decisiones
+
+- **Paleta "Naranja apetitoso"** (estilo food-delivery), **NO café/marrón**: primario
+  naranja + acento **teal**, en `resources/css/app.css` (custom properties por tema).
+  **Contraste verificado WCAG AA** en los 4 temas (Día/Noche/Niños/Jóvenes). El tema
+  *Niños* usa texto oscuro sobre naranja vivo para pasar AA; `--color-enlace` para enlaces
+  de texto chico.
+- **Cero emojis** en la UI: siempre iconos **Lucide**.
+- **Favicon** propio: taza de café sobre círculo naranja — `public/favicon.ico` (16/32/48)
+  + `public/favicon.svg` + `theme-color`, referenciados en `resources/views/app.blade.php`.
+- **Sin `alert()`/`confirm()`** en ningún lado. UI transversal en
+  `composables/useUI.js`: `useToast()` (éxito/error/info) y `useConfirm()`
+  (`await confirmar({...})` → `Promise<boolean>`). Hosts `Components/ToastHost.vue` y
+  `Components/ConfirmDialog.vue`, montados una vez en `AppLayout.vue`.
+- **`lang/es.json`** traduce los mensajes agregados de validación de Laravel ("(y N
+  errores más)"). En forms se muestran errores **por campo**, no el mensaje agregado.
+
+### 9.6 Backend — decisiones
+
+- **Soft delete** en todo lo que se elimina: `Categoria`, `Producto`, `Mesa` usan
+  `SoftDeletes` (`deleted_at`). El registro se conserva (no rompe el historial de pedidos)
+  y deja de listarse. Cualquier `destroy` nuevo debe ser soft delete.
+- **Sesión persistida:** `composables/useAuth.js` guarda usuario + permisos en
+  `localStorage` (`tc_sesion`) y los **rehidrata de forma síncrona** al cargar la app, así
+  el header refleja la sesión al instante (no muestra "Crear cuenta" estando logueado);
+  luego revalida contra `/auth/me`.
+- **Checkout local y delivery para todos:** el cliente también puede pedir "en el local"
+  (mesa), no solo delivery.
+
+### 9.7 Bug conocido: Vite + `#` en la ruta
+
+- El dev server de Vite (`npm run dev`) **no funciona** con `#` en la ruta del proyecto:
+  sirve los módulos sin transformar (`@vite/client` 404, error "Failed to resolve module
+  specifier 'vue'"). No se arregla por config (probado: `server.host`, `cors`,
+  `preserveSymlinks`, symlink sin `#` → Vite resuelve el realpath igual).
+- **Solución adoptada:** `npm run start` (Vite `build --watch` + `php artisan serve`).
+  Recompila al guardar; el navegador se refresca a mano. Confiable con la ruta actual.
+- **Única forma de tener HMR real:** renombrar la carpeta `Proyecto #2` → sin `#`.
+
+### 9.8 Páginas: consolidaciones vs. la §1
+
+Algunas vistas listadas en §1 están **consolidadas**, no faltantes:
+- **QR de pago** (`PagoQR`/`PagoCreditoQR`) → es un **modal dentro de `MisPagos.vue`**.
+- **Contado/Crédito** (`DashboardVentasContado/Credito`) → unificados en `DashboardVentas.vue`.
+- `DashboardCategorias` + `DashboardProductos` → unificados en `DashboardCatalogo.vue` (tabs).
+
+### 9.9 Usuarios demo (seeder)
+
+Contraseña de todos: `password`.
+`propietario@tucafe.bo` (Propietario) · `vendedor@tucafe.bo` · `cliente@tucafe.bo` ·
+`cocinero@tucafe.bo` · `repartidor@tucafe.bo`.
+
+### 9.10 Pendientes (priorizados)
+
+**Alto (entregable / despliegue):**
+- **Diagramas por ingeniería inversa** (§8): clases, secuencia y colaboración (CU1–CU8),
+  despliegue, componentes. Generar desde el código (Mermaid/PlantUML). *Principal pendiente.*
+- **Despliegue** en el servidor del docente (ver §9.4, `APP_URL`).
+
+**Medio:**
+- **Breadcrumbs** (único elemento de navegación de la rúbrica que falta).
+- **Gráficos** en reportes (hoy: tablas + export PDF con dompdf).
+- **PagoFácil real** (hoy simulado; cargar credenciales `PAGOFACIL_*` si lo exigen).
+
+**Bajo:**
+- Pantalla dedicada de **seguimiento de delivery** para el cliente (hoy ve el estado en
+  `MisPedidos.vue`).
+- **Tests** (solo existe `ExampleTest`).

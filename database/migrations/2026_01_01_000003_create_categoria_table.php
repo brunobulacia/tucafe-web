@@ -13,6 +13,7 @@ return new class extends Migration
             $table->string('nombre', 80)->unique();
             $table->string('descripcion', 200)->nullable();
             $table->boolean('activa')->default(true);
+            $table->softDeletes();
         });
     }
 

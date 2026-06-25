@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">
+  <defs>
+    <linearGradient id="g6" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9d2f57"/><stop offset="1" stop-color="#e26d8e"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#g6)"/>
+  <circle cx="300" cy="205" r="150" fill="#ffffff" opacity="0.12"/>
+  
+<path d="M300 150 L440 200 L440 300 L300 330 Z" fill="#f3d27a"/>
+<path d="M300 150 L160 200 L160 300 L300 330 Z" fill="#e7bf63"/>
+<path d="M300 150 L440 200 L300 240 L160 200 Z" fill="#fff3da"/>
+<path d="M160 200 L300 240 L440 200 L440 218 L300 258 L160 218 Z" fill="#c8324b"/>
+<rect x="160" y="300" width="280" height="14" fill="#caa44e" transform="skewY(-4)"/>
+<circle cx="300" cy="186" r="10" fill="#9b1d3a"/><circle cx="340" cy="196" r="8" fill="#9b1d3a"/>
+  <text x="30" y="420" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">Cheesecake</text>
+</svg>

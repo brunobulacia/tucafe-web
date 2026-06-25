@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">
+  <defs>
+    <linearGradient id="g5" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9d2f57"/><stop offset="1" stop-color="#e26d8e"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#g5)"/>
+  <circle cx="300" cy="205" r="150" fill="#ffffff" opacity="0.12"/>
+  
+<path d="M300 110 L430 150 L430 290 L300 330 Z" fill="#5a3220"/>
+<path d="M300 110 L170 150 L170 290 L300 330 Z" fill="#3f2316"/>
+<path d="M300 110 L430 150 L300 190 L170 150 Z" fill="#7a4a30"/>
+<rect x="170" y="195" width="260" height="16" fill="#f4e3c8" transform="skewY(-3)"/>
+<rect x="170" y="245" width="260" height="16" fill="#f4e3c8" transform="skewY(-3)"/>
+<circle cx="300" cy="120" r="16" fill="#c8324b"/>
+<path d="M300 104 q14 -16 26 -6" fill="none" stroke="#2e7d32" stroke-width="6" stroke-linecap="round"/>
+  <text x="30" y="420" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">Torta de chocolate</text>
+</svg>

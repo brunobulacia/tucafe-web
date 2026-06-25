@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7c3a0b"/><stop offset="1" stop-color="#c2620f"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#g1)"/>
+  <circle cx="300" cy="205" r="150" fill="#ffffff" opacity="0.12"/>
+  <g fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.7"><path d="M270 70 q-12 14 0 28 q12 14 0 28"/><path d="M330 70 q-12 14 0 28 q12 14 0 28"/></g>
+<ellipse cx="300" cy="320" rx="130" ry="22" fill="#ffffff" opacity="0.85"/>
+<path d="M205 200 H395 L378 300 Q300 322 222 300 Z" fill="#ffffff"/>
+<ellipse cx="291" cy="203" rx="86" ry="16" fill="#3a2415"/>
+<path d="M395 215 q52 2 52 42 q0 38 -50 40" fill="none" stroke="#ffffff" stroke-width="16"/>
+  <text x="30" y="420" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">Café americano</text>
+</svg>

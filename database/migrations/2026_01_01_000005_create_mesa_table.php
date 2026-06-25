@@ -13,6 +13,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('numero')->unique();
             $table->unsignedSmallInteger('capacidad')->default(4);
             $table->enum('estado', ['libre', 'ocupada', 'reservada'])->default('libre');
+            $table->softDeletes();
         });
     }
 

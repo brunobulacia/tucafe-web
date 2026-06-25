@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450" width="600" height="450">
+  <defs>
+    <linearGradient id="g9" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a3c12"/><stop offset="1" stop-color="#d98a23"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="450" fill="url(#g9)"/>
+  <circle cx="300" cy="205" r="150" fill="#ffffff" opacity="0.12"/>
+  
+<path d="M170 250 a130 110 0 0 1 260 0 z" fill="#e3a93c"/>
+<path d="M170 250 a130 110 0 0 1 260 0" fill="none" stroke="#c98a23" stroke-width="10"/>
+<path d="M180 250 q12 -16 24 0 q12 16 24 0 q12 -16 24 0 q12 16 24 0 q12 -16 24 0 q12 16 24 0 q12 -16 24 0 q12 16 24 0" fill="none" stroke="#b9791b" stroke-width="8" stroke-linecap="round"/>
+<ellipse cx="280" cy="200" rx="10" ry="6" fill="#f6cd76"/>
+  <text x="30" y="420" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#ffffff">Empanada de queso</text>
+</svg>

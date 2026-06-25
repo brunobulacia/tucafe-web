@@ -5,9 +5,12 @@ import { Bike, UtensilsCrossed, RefreshCw } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { useConfirm, useToast } from '@/composables/useUI';
 import { precioBs } from '@/constants';
 
 const { iniciar, autenticado, puede } = useAuth();
+const { confirmar } = useConfirm();
+const toast = useToast();
 const puedeCobrar = () => puede('ventas', 'crear');
 const pedidos = ref([]);
 const filtroEstado = ref('');
@@ -28,21 +31,30 @@ async function cargar() {
 }
 
 async function cancelar(p) {
-    if (!confirm(`¿Cancelar el pedido #${p.id}?`)) return;
+    const ok = await confirmar({
+        titulo: 'Cancelar pedido',
+        mensaje: `¿Seguro que querés cancelar el pedido #${p.id}?`,
+        confirmarTexto: 'Cancelar pedido',
+        cancelarTexto: 'Volver',
+        peligro: true,
+    });
+    if (!ok) return;
     try {
         await api.patch(`/pedidos/${p.id}/cancelar`);
+        toast.exito(`Pedido #${p.id} cancelado.`);
         await cargar();
     } catch (e) {
-        alert(e.response?.data?.message || 'No se pudo cancelar.');
+        toast.error(e.response?.data?.message || 'No se pudo cancelar.');
     }
 }
 
 async function cobrar(p, tipo) {
     try {
         await api.post(`/pedidos/${p.id}/cerrar-venta`, { tipo });
+        toast.exito('Venta registrada.');
         await cargar();
     } catch (e) {
-        alert(e.response?.data?.message || 'No se pudo cerrar la venta.');
+        toast.error(e.response?.data?.message || 'No se pudo cerrar la venta.');
     }
 }
 

@@ -24,6 +24,16 @@ export default defineConfig({
         },
     },
     server: {
+        // Host fijo: el archivo public/hot y el binding deben coincidir, si no
+        // el navegador pide a 127.0.0.1:5173 y Vite (en localhost) responde 404
+        // en @vite/client → pantalla blanca / "Failed to resolve module 'vue'".
+        host: '127.0.0.1',
+        port: 5173,
+        strictPort: true,
+        cors: true,
+        hmr: {
+            host: '127.0.0.1',
+        },
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

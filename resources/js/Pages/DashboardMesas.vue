@@ -5,8 +5,11 @@ import { Pencil, Trash2 } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { useConfirm, useToast } from '@/composables/useUI';
 
 const { iniciar, autenticado, puede } = useAuth();
+const { confirmar } = useConfirm();
+const toast = useToast();
 
 const mesas = ref([]);
 const mensaje = ref('');
@@ -46,12 +49,19 @@ async function cambiarEstado(mesa, estado) {
     }
 }
 async function eliminar(mesa) {
-    if (!confirm(`¿Eliminar la mesa ${mesa.numero}?`)) return;
+    const ok = await confirmar({
+        titulo: 'Eliminar mesa',
+        mensaje: `¿Seguro que querés eliminar la mesa ${mesa.numero}?`,
+        confirmarTexto: 'Eliminar',
+        peligro: true,
+    });
+    if (!ok) return;
     try {
         await api.delete(`/admin/mesas/${mesa.id}`);
+        toast.exito('Mesa eliminada.');
         await cargar();
     } catch (e) {
-        mensaje.value = e.response?.data?.message || 'No se pudo eliminar.';
+        toast.error(e.response?.data?.message || 'No se pudo eliminar.');
     }
 }
 
