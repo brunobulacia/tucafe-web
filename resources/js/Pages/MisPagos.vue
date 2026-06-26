@@ -1,15 +1,16 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { Check, QrCode } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
-import { useConfirm } from '@/composables/useUI';
+import { useConfirm, useToast } from '@/composables/useUI';
 import { precioBs } from '@/constants';
 
 const { iniciar, autenticado } = useAuth();
 const { confirmar } = useConfirm();
+const toast = useToast();
 
 const ventas = ref([]);
 const metodos = ref([]);
@@ -46,9 +47,38 @@ async function eliminarMetodo(m) {
     await cargar();
 }
 
+// Polling: mientras el QR está abierto, consulta el estado del pago (que el callback
+// actualiza) y cierra el modal solo cuando se confirma.
+let pollTimer = null;
+function iniciarPolling(pagoId) {
+    detenerPolling();
+    pollTimer = setInterval(async () => {
+        try {
+            const { data } = await api.get(`/pagos/${pagoId}/estado`);
+            if (data.estado === 'confirmado') {
+                detenerPolling();
+                qr.value = null;
+                await cargar();
+                toast.exito('¡Pago confirmado!');
+            } else if (data.estado === 'rechazado') {
+                detenerPolling();
+                toast.error('El pago fue rechazado.');
+            }
+        } catch { /* reintenta en el próximo tick */ }
+    }, 3500);
+}
+function detenerPolling() {
+    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+function cerrarQr() {
+    detenerPolling();
+    qr.value = null;
+}
+
 async function pagarVenta(v) {
     const { data } = await api.post(`/ventas/${v.id}/cobrar`, {});
     qr.value = data;
+    iniciarPolling(data.pago_id);
 }
 async function crearPlan(v) {
     const ok = await confirmar({
@@ -68,6 +98,7 @@ async function crearPlan(v) {
 async function pagarCuota(cuota) {
     const { data } = await api.post(`/cuotas/${cuota.id}/cobrar`, {});
     qr.value = data;
+    iniciarPolling(data.pago_id);
 }
 
 // Demo: confirmar el pago como si PagoFácil llamara al callback.
@@ -75,11 +106,32 @@ async function confirmarSimulado() {
     if (!qr.value?.pago_id) return;
     try {
         await api.post(`/pagos/${qr.value.pago_id}/simular-confirmacion`, {});
-        qr.value = null;
+        cerrarQr();
         await cargar();
-        mensaje.value = '¡Pago confirmado!';
+        toast.exito('¡Pago confirmado!');
     } catch (e) {
         mensaje.value = e.response?.data?.message || 'No se pudo confirmar.';
+    }
+}
+
+// Real: consultar a PagoFácil si el QR ya fue pagado (query-transaction).
+const verificando = ref(false);
+async function verificarPago() {
+    if (!qr.value?.pago_id) return;
+    verificando.value = true;
+    try {
+        const { data } = await api.post(`/pagos/${qr.value.pago_id}/verificar`, {});
+        if (data.estado === 'confirmado') {
+            cerrarQr();
+            await cargar();
+            toast.exito('¡Pago confirmado!');
+        } else {
+            mensaje.value = 'El pago todavía no figura como pagado. Escaneá el QR y volvé a verificar.';
+        }
+    } catch (e) {
+        mensaje.value = e.response?.data?.message || 'No se pudo verificar el pago.';
+    } finally {
+        verificando.value = false;
     }
 }
 
@@ -88,6 +140,7 @@ onMounted(async () => {
     if (!autenticado.value) { router.visit('/login'); return; }
     await cargar();
 });
+onUnmounted(detenerPolling);
 </script>
 
 <template>
@@ -162,17 +215,25 @@ onMounted(async () => {
         </article>
 
         <!-- Modal QR -->
-        <div v-if="qr" class="modal" @click.self="qr = null">
+        <div v-if="qr" class="modal" @click.self="cerrarQr">
             <div class="modal__caja card">
                 <h3>Escaneá para pagar</h3>
                 <p class="text-suave">Monto: <strong>{{ precioBs(qr.monto) }}</strong> · ref {{ qr.referencia }}</p>
+                <p class="text-suave" style="font-size:.8rem;">Esperando confirmación automática…</p>
                 <img v-if="qr.qr_base64" :src="qr.qr_base64" alt="Código QR de pago" class="qr" />
+                <p v-else class="alerta alerta--error" style="font-size:.85rem;">
+                    No se pudo generar el QR. Revisá las credenciales de PagoFácil.
+                </p>
                 <p v-if="qr.simulado" class="alerta alerta--aviso" style="font-size:.85rem;">
                     Modo demostración: PagoFácil no está conectado. Usá el botón para simular la confirmación.
                 </p>
+                <p v-else class="text-suave" style="font-size:.85rem;">
+                    Escaneá el QR con tu app bancaria. Se confirma solo (callback) o tocá "Verificar pago".
+                </p>
                 <div class="fila mt-2">
                     <button v-if="qr.simulado" class="btn fila" style="gap:.4rem;" @click="confirmarSimulado"><Check :size="16" /> Simular pago confirmado</button>
-                    <button class="btn btn--secundario" @click="qr = null">Cerrar</button>
+                    <button v-else class="btn fila" style="gap:.4rem;" :disabled="verificando" @click="verificarPago"><Check :size="16" /> {{ verificando ? 'Verificando…' : 'Verificar pago' }}</button>
+                    <button class="btn btn--secundario" @click="cerrarQr">Cerrar</button>
                 </div>
             </div>
         </div>

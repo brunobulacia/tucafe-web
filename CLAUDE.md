@@ -4,6 +4,10 @@ Sistema web de gestión de pedidos, delivery y pagos para la cafetería "Tu Caf�
 Proyecto académico (Tecnología Web). La especificación funcional autoritativa está en
 [docs/DESARROLLO_CONTEXTO_CLAUDE_CODE.md](docs/DESARROLLO_CONTEXTO_CLAUDE_CODE.md).
 
+> **Setup desde cero / QR PagoFácil:** [docs/SETUP_QR_PAGOFACIL.md](docs/SETUP_QR_PAGOFACIL.md)
+> (plug-and-play, con y sin ngrok). Recorrido de prueba: [docs/GUIA_DE_PRUEBA.md](docs/GUIA_DE_PRUEBA.md).
+> Detalle de la integración: [docs/PAGOFACIL_IMPLEMENTACION.md](docs/PAGOFACIL_IMPLEMENTACION.md).
+
 ## Stack
 
 - **PHP 8.4 + Laravel 12** — backend REST (capa de negocio + datos, MVC)

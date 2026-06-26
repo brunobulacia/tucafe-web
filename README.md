@@ -1,59 +1,53 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Tu Café · Cotoca ☕
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema web de gestión de pedidos, delivery y pagos para la cafetería **"Tu Café - Cotoca"**.
+Proyecto académico de Tecnología Web — arquitectura de **3 capas** y patrón **MVC-MVVM**.
 
-## About Laravel
+**Stack:** PHP 8.4 + Laravel 12 · Inertia.js 2 + Vue 3 · JWT · PostgreSQL · PagoFácil (QR).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## 🚀 Empezar (¿clonaste el repo? leé esto primero)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+👉 **[docs/SETUP_QR_PAGOFACIL.md](docs/SETUP_QR_PAGOFACIL.md)** — guía paso a paso para
+levantar el proyecto **con el pago por QR funcionando localmente, sin túnel**.
 
-## Learning Laravel
+TL;DR:
+```bash
+composer install && npm install
+cp .env.example .env
+php artisan key:generate && php artisan jwt:secret --force
+# editar .env: DB (PostgreSQL) + credenciales PagoFácil (las pasa el dueño)
+createdb tucafe_db
+php artisan migrate:fresh --seed
+npm run start          # → http://127.0.0.1:8000
+```
+Login demo: `cliente@tucafe.bo` / `password` (todos los usuarios usan `password`).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+> ⚠️ No uses `npm run dev` (la ruta tiene `#` y rompe el dev server de Vite). Usá `npm run start`.
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## 📚 Documentación
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+| Doc | Contenido |
+|-----|-----------|
+| [docs/SETUP_QR_PAGOFACIL.md](docs/SETUP_QR_PAGOFACIL.md) | **Instalación desde cero** + setup del QR (con/sin ngrok) |
+| [docs/GUIA_DE_PRUEBA.md](docs/GUIA_DE_PRUEBA.md) | Recorrido end-to-end (cliente pide → cocina → delivery → pago QR) |
+| [docs/PAGOFACIL_IMPLEMENTACION.md](docs/PAGOFACIL_IMPLEMENTACION.md) | Cómo está integrado PagoFácil (modo real/simulado, callback, verificar) |
+| [docs/INTEGRACION_QR_PAGOFACIL.md](docs/INTEGRACION_QR_PAGOFACIL.md) | Contrato de la API de PagoFácil (MasterQR v2) |
+| [docs/DESARROLLO_CONTEXTO_CLAUDE_CODE.md](docs/DESARROLLO_CONTEXTO_CLAUDE_CODE.md) | Especificación funcional (actores, 8 CU, modelo de datos) |
+| [CLAUDE.md](CLAUDE.md) | Convenciones de arquitectura y decisiones del proyecto |
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+## ✅ Funcionalidades (10 requisitos del proyecto)
 
-## Contributing
+Diseño y navegación · 2+ roles del negocio + menú dinámico · MVC-MVVM · Matriz de acceso +
+Bitácora · 3 temas + accesibilidad · validación en español · contador de visitas ·
+estadísticas de negocio y acceso · búsqueda · **pagos electrónicos (QR PagoFácil + cuotas)**.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 👥 Roles
 
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Propietario (admin) · Vendedor · Cliente · Cocinero · Repartidor.
+Solo el Cliente se auto-registra; el personal lo da de alta el Propietario.

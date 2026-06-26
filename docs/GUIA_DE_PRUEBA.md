@@ -67,12 +67,28 @@ Contraseña de **todos**: `password`
 ### Paso 5 — CLIENTE: paga con QR
 1. Entrá de nuevo como **`cliente@tucafe.bo`**.
 2. Andá a **Mis pagos** (`/mis-pagos`).
-3. Vas a ver la **venta pendiente**. Tocá **Pagar con QR**.
-4. Se abre el **modal con el QR** (modo simulado: es un QR de prueba).
-5. Tocá **Simular pago confirmado**.
-   - ✅ El pago se registra, la venta pasa a **`pagado`**. 🎉
+3. Vas a ver la **venta pendiente**. Tocá **Pagar con QR** → se abre el **modal con el QR**.
+
+El botón de confirmar depende del modo (lo define `.env`, ver
+[PAGOFACIL_IMPLEMENTACION.md](PAGOFACIL_IMPLEMENTACION.md)):
+
+**Modo SIMULADO** (sin credenciales — QR de demostración):
+- 4s. El QR es un placeholder.
+- 5s. Tocá **"Simular pago confirmado"** → venta `pagado`. 🎉
+
+**Modo REAL** (con credenciales PagoFácil — QR de verdad):
+- 4r. Aparece el **QR real** (con monto y fecha de vencimiento, p.ej. "5.00 BOB · Vence …").
+- 5r. **Escaneá el QR** con tu app bancaria (sandbox de PagoFácil) y completá el pago.
+- 6r. Tocá **"Verificar pago"** (consulta el estado a PagoFácil) → si figura pagado,
+  la venta pasa a **`pagado`**. 🎉
+  - *Alternativa:* si tenés un túnel público al puerto 8000 (ngrok), PagoFácil llama al
+    **callback** y la venta se confirma sola, sin tocar nada.
 
 **Fin del flujo.**
+
+> **¿En qué modo estoy?** En el modal: si dice "Modo demostración" → simulado; si muestra
+> el botón **"Verificar pago"** y un QR con monto/vencimiento → real. Para activar el real,
+> cargá las credenciales en `.env` (ver doc de implementación).
 
 ---
 
@@ -90,8 +106,21 @@ Cambia respecto al delivery:
 
 - En el **Paso 4**, el vendedor cierra la venta como **Crédito**.
 - En el **Paso 5**, el cliente en *Mis pagos* toca **"Pagar a crédito (2 cuotas del 50%)"**
-  → se crea el plan. Luego paga **cada cuota con QR** (Pagar con QR → Simular confirmación).
+  → se crea el plan. Luego paga **cada cuota con QR** (Pagar con QR → confirmar según el
+  modo: "Simular" o "Verificar pago").
 - Cuando se pagan las 2 cuotas, la venta queda **`pagado`**.
+
+## Probar el QR REAL (modo PagoFácil)
+
+Para que el QR sea real (no demo), antes de probar:
+1. En `.env`: cargá `PAGOFACIL_TOKEN_SERVICE`, `PAGOFACIL_TOKEN_SECRET` y
+   `PAGOFACIL_PAYMENT_METHOD` (ver [PAGOFACIL_IMPLEMENTACION.md](PAGOFACIL_IMPLEMENTACION.md)).
+2. `php artisan config:clear`
+3. (Opcional) `php artisan pagofacil:metodos` para confirmar el `paymentMethodId`.
+4. Seguí el flujo normal: en el **Paso 5** vas a ver el **QR real**; lo escaneás, pagás en
+   la app bancaria sandbox y tocás **"Verificar pago"**.
+
+Sin credenciales, el QR es de demostración y se confirma con "Simular pago confirmado".
 
 ---
 

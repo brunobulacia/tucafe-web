@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 
 class PagoController extends Controller
@@ -79,16 +80,27 @@ class PagoController extends Controller
             return response()->json(['message' => 'No hay saldo pendiente.'], 422);
         }
 
-        $qr = $this->pagoFacil->generarQr($pendiente, "Venta #{$venta->id} - Tu Café", "VENTA-{$venta->id}");
-
+        // 1) Se crea el pago pendiente para obtener su id.
         $pago = Pago::create([
             'venta_id' => $venta->id,
             'metodo_pago_id' => $request->input('metodo_pago_id'),
             'monto' => $pendiente,
             'estado' => 'pendiente',
-            'referencia_externa' => $qr['referencia'],
+            'referencia_externa' => null,
             'fecha' => now(),
         ]);
+
+        // 2) nroPago = identificador único que volverá en el callback (PedidoID).
+        $nroPago = $this->nroPago($venta->id, $pago->id, $pendiente);
+        $pago->update(['referencia_externa' => $nroPago]);
+
+        // 3) Se pide el QR a PagoFácil (o placeholder en modo simulado).
+        $qr = $this->pagoFacil->generarQr(
+            $pendiente,
+            "Venta #{$venta->id} - Tu Café",
+            $nroPago,
+            $this->datosCliente($venta),
+        );
 
         return response()->json([
             'pago_id' => $pago->id,
@@ -171,20 +183,24 @@ class PagoController extends Controller
             return $denegado;
         }
 
-        $qr = $this->pagoFacil->generarQr(
-            (float) $cuota->monto,
-            "Cuota {$cuota->numero} - Venta #{$venta->id}",
-            "CUOTA-{$cuota->id}",
-        );
-
         $pago = Pago::create([
             'venta_id' => $venta->id,
             'cuota_id' => $cuota->id,
             'monto' => $cuota->monto,
             'estado' => 'pendiente',
-            'referencia_externa' => $qr['referencia'],
+            'referencia_externa' => null,
             'fecha' => now(),
         ]);
+
+        $nroPago = $this->nroPago($venta->id, $pago->id, (float) $cuota->monto);
+        $pago->update(['referencia_externa' => $nroPago]);
+
+        $qr = $this->pagoFacil->generarQr(
+            (float) $cuota->monto,
+            "Cuota {$cuota->numero} - Venta #{$venta->id}",
+            $nroPago,
+            $this->datosCliente($venta),
+        );
 
         return response()->json([
             'pago_id' => $pago->id,
@@ -204,28 +220,33 @@ class PagoController extends Controller
     public function callback(Request $request): JsonResponse
     {
         $payload = $request->all();
+        Log::info('PagoFácil callback', $payload);
 
-        if (! $this->pagoFacil->callbackValido($payload)) {
-            return response()->json(['message' => 'Callback inválido.'], 400);
+        // PagoFácil envía PedidoID (el nroPago que generamos) y Estado.
+        $pedidoId = $payload['PedidoID'] ?? $payload['pedidoID'] ?? $payload['referencia'] ?? null;
+        $estado = (string) ($payload['Estado'] ?? $payload['estado'] ?? '');
+
+        if ($pedidoId) {
+            $pago = Pago::where('referencia_externa', $pedidoId)
+                ->where('estado', 'pendiente')
+                ->first();
+
+            if ($pago) {
+                if ($this->pagoFacil->esEstadoRechazado($estado)) {
+                    $pago->update(['estado' => 'rechazado']);
+                    BitacoraService::registrar('accion', null, 'pagos',
+                        "Pago #{$pago->id} rechazado por PagoFácil");
+                } elseif ($this->pagoFacil->esEstadoPagado($estado)
+                    || $this->pagoFacil->pagoRecibido($this->pagoFacil->consultarTransaccion($pedidoId))) {
+                    // Confirma si el estado es "Pagado" o si la consulta muestra
+                    // evidencia de pago (PagoFácil a veces deja el estado en "Revisión").
+                    $this->confirmarPago($pago);
+                }
+            }
         }
 
-        $referencia = $payload['referencia'] ?? $payload['PedidoID'] ?? null;
-        $estado = strtolower((string) ($payload['estado'] ?? $payload['Estado'] ?? 'confirmado'));
-
-        $pago = Pago::where('referencia_externa', $referencia)->where('estado', 'pendiente')->first();
-        if (! $pago) {
-            return response()->json(['message' => 'Pago no encontrado o ya procesado.'], 404);
-        }
-
-        if (in_array($estado, ['rechazado', 'fallido', 'cancelado'], true)) {
-            $pago->update(['estado' => 'rechazado']);
-
-            return response()->json(['message' => 'Pago rechazado registrado.']);
-        }
-
-        $this->confirmarPago($pago);
-
-        return response()->json(['message' => 'Pago confirmado.']);
+        // PagoFácil siempre espera esta respuesta (error 0, status 1, values true).
+        return response()->json($this->pagoFacil->respuestaCallback());
     }
 
     /**
@@ -243,6 +264,54 @@ class PagoController extends Controller
         $this->confirmarPago($pago);
 
         return response()->json(['message' => 'Pago confirmado (simulado).']);
+    }
+
+    /**
+     * Estado actual del pago (solo BD, sin llamar a PagoFácil). El front lo consulta
+     * mientras el QR está abierto para cerrar el modal cuando el callback confirma.
+     */
+    public function estadoPago(Pago $pago): JsonResponse
+    {
+        if ($denegado = $this->verificarDueño($pago->venta)) {
+            return $denegado;
+        }
+
+        return response()->json([
+            'estado' => $pago->estado,
+            'venta_pagada' => $pago->venta->estado_pago === 'pagado',
+        ]);
+    }
+
+    /**
+     * Verifica un pago consultando a PagoFácil (POST /query-transaction).
+     * Útil cuando el callback no puede llegar (ej. localhost sin túnel público).
+     */
+    public function verificarPago(Pago $pago): JsonResponse
+    {
+        if ($denegado = $this->verificarDueño($pago->venta)) {
+            return $denegado;
+        }
+        if ($pago->estado !== 'pendiente') {
+            return response()->json(['estado' => $pago->estado, 'message' => 'El pago ya fue procesado.']);
+        }
+        if ($this->pagoFacil->simulado()) {
+            return response()->json(['message' => 'En modo simulado usá "Simular confirmación".'], 422);
+        }
+
+        $datos = $this->pagoFacil->consultarTransaccion((string) $pago->referencia_externa);
+        $estado = $datos['paymentStatus'] ?? null;
+
+        if ($this->pagoFacil->pagoRecibido($datos)) {
+            $this->confirmarPago($pago);
+        } elseif ($this->pagoFacil->esEstadoRechazado($estado)) {
+            $pago->update(['estado' => 'rechazado']);
+        }
+
+        return response()->json([
+            'estado' => $pago->fresh()->estado,
+            'pagofacil_status' => $estado,
+            'descripcion' => $datos['paymentStatusDescription'] ?? null,
+        ]);
     }
 
     private function confirmarPago(Pago $pago): void
@@ -296,5 +365,28 @@ class PagoController extends Controller
         $pagado = (float) $venta->pagos()->where('estado', 'confirmado')->sum('monto');
 
         return round((float) $venta->total - $pagado, 2);
+    }
+
+    /**
+     * Número de pago único que viaja a PagoFácil y vuelve en el callback (PedidoID).
+     * Formato: "{ventaId}-{pagoId}-{monto}" (parseable y sin colisiones).
+     */
+    private function nroPago(int $ventaId, int $pagoId, float $monto): string
+    {
+        return $ventaId.'-'.$pagoId.'-'.number_format($monto, 2, '.', '');
+    }
+
+    /** Datos del cliente de la venta para la pasarela (nombre, ci, teléfono, correo). */
+    private function datosCliente(Venta $venta): array
+    {
+        $cliente = $venta->pedido?->cliente;
+
+        return [
+            'nombre' => trim(($cliente->nombre ?? '').' '.($cliente->apellido ?? '')) ?: 'Cliente Tu Café',
+            'ci' => $cliente->ci ?? '0',
+            'telefono' => $cliente->telefono ?? '00000000',
+            'correo' => $cliente->correo ?? 'cliente@tucafe.bo',
+            'codigo' => (string) ($cliente->id ?? ''),   // clientCode
+        ];
     }
 }

@@ -168,6 +168,12 @@ Route::middleware('auth:api')->group(function () {
     // Confirmación manual del pago (solo modo simulado / demo).
     Route::post('/pagos/{pago}/simular-confirmacion', [PagoController::class, 'simularConfirmacion'])
         ->middleware('permiso:pagos,crear');
+    // Verificación contra PagoFácil (query-transaction) en modo real.
+    Route::post('/pagos/{pago}/verificar', [PagoController::class, 'verificarPago'])
+        ->middleware('permiso:pagos,crear');
+    // Estado del pago (solo BD) — el front lo consulta mientras el QR está abierto.
+    Route::get('/pagos/{pago}/estado', [PagoController::class, 'estadoPago'])
+        ->middleware('permiso:pagos,ver');
 
     /* ------------------ CU8: Reportes y Estadísticas ------------------ */
     Route::get('/reportes/resumen', [ReporteController::class, 'resumen'])
