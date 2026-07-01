@@ -5,6 +5,7 @@ import { Bike, UtensilsCrossed, Play, Check, PartyPopper } from 'lucide-vue-next
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { fechaLocal } from '@/constants';
 
 const { iniciar, autenticado, puede } = useAuth();
 const cola = ref([]);
@@ -67,7 +68,7 @@ onUnmounted(() => clearInterval(timer));
                     <button v-if="p.estado === 'pendiente'" class="btn btn--bloque fila" style="gap:.4rem; justify-content:center;" @click="iniciarPrep(p)"><Play :size="16" /> Iniciar preparación</button>
                     <button v-else class="btn btn--bloque fila" style="gap:.4rem; justify-content:center;" @click="marcarListo(p)"><Check :size="16" /> Marcar listo</button>
                 </div>
-                <p class="text-suave mt-1" style="font-size:.8rem;">{{ p.estado.replace('_',' ') }} · {{ p.creado }}</p>
+                <p class="text-suave mt-1" style="font-size:.8rem;">{{ p.estado.replace('_',' ') }} · {{ fechaLocal(p.creado) }}</p>
             </article>
         </div>
     </AppLayout>

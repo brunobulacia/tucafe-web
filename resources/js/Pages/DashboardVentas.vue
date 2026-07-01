@@ -4,7 +4,7 @@ import { Head, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
-import { precioBs } from '@/constants';
+import { precioBs, fechaLocal } from '@/constants';
 
 const { iniciar, autenticado, puede } = useAuth();
 const ventas = ref([]);
@@ -70,7 +70,7 @@ onMounted(async () => {
                         <td><span class="badge">{{ v.tipo }}</span></td>
                         <td>{{ precioBs(v.total) }}</td>
                         <td><span class="badge" :class="v.estado_pago === 'pagado' ? 'badge--exito' : 'badge--aviso'">{{ v.estado_pago }}</span></td>
-                        <td class="text-suave">{{ v.fecha }}</td>
+                        <td class="text-suave">{{ fechaLocal(v.fecha) }}</td>
                     </tr>
                     <tr v-if="!ventas.length"><td colspan="6" class="text-suave">Sin ventas.</td></tr>
                 </tbody>

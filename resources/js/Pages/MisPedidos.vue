@@ -6,7 +6,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
 import { useConfirm, useToast } from '@/composables/useUI';
-import { precioBs } from '@/constants';
+import { precioBs, fechaLocal } from '@/constants';
 
 const { iniciar, autenticado } = useAuth();
 const { confirmar } = useConfirm();
@@ -74,7 +74,7 @@ onMounted(async () => {
                 <p class="text-suave fila" style="gap:.4rem;">
                     <template v-if="p.tipo_servicio === 'delivery'"><Bike :size="16" /> Delivery</template>
                     <template v-else><UtensilsCrossed :size="16" /> Mesa {{ p.mesa }}</template>
-                    · {{ p.creado }}
+                    · {{ fechaLocal(p.creado) }}
                 </p>
                 <ul class="detalle">
                     <li v-for="(d, idx) in p.detalles" :key="idx" class="fila-entre">

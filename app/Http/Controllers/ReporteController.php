@@ -22,12 +22,13 @@ class ReporteController extends Controller
      */
     public function pdf(): Response
     {
+        // El PDF se arma en el servidor (UTC): la hora visible va en hora de Bolivia.
         $pdf = Pdf::loadView('reportes.resumen', [
             'datos' => $this->datos(),
-            'generado' => now()->format('d/m/Y H:i'),
+            'generado' => now('America/La_Paz')->format('d/m/Y H:i'),
         ])->setPaper('a4');
 
-        return $pdf->download('reporte-tucafe-'.now()->format('Ymd_His').'.pdf');
+        return $pdf->download('reporte-tucafe-'.now('America/La_Paz')->format('Ymd_His').'.pdf');
     }
 
     private function datos(): array
