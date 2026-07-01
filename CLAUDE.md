@@ -77,6 +77,10 @@ php artisan optimize:clear
   `composables/useUI.js`: `useToast()` (`exito/error/info`) y `useConfirm()`
   (`await confirmar({titulo, mensaje, peligro})` → `Promise<boolean>`). Los hosts
   `Components/ToastHost.vue` y `Components/ConfirmDialog.vue` se montan una vez en `AppLayout`.
+- **Zona horaria:** el backend queda **siempre en UTC** (`'timezone' => 'UTC'` fijo en
+  `config/app.php`; NO setear `APP_TIMEZONE`). Toda fecha que se muestre al usuario pasa por
+  `fechaLocal()` de `resources/js/constants.js` (parsea como UTC → muestra `America/La_Paz`).
+  Nunca imprimir el string crudo del backend ni serializar en hora local (doble ajuste).
 
 ## Control de acceso (dos capas)
 

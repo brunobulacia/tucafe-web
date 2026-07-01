@@ -5,6 +5,7 @@ import { RefreshCw } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
+import { fechaLocal } from '@/constants';
 
 const { iniciar, autenticado, puede } = useAuth();
 const registros = ref([]);
@@ -48,7 +49,7 @@ onMounted(async () => {
                 <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Recurso</th><th>Descripción</th><th>IP</th></tr></thead>
                 <tbody>
                     <tr v-for="r in registros" :key="r.id">
-                        <td class="text-suave" style="white-space:nowrap;">{{ r.fecha }}</td>
+                        <td class="text-suave" style="white-space:nowrap;">{{ fechaLocal(r.fecha) }}</td>
                         <td>{{ r.usuario }}</td>
                         <td><span class="badge" :class="claseAccion(r.accion)">{{ r.accion }}</span></td>
                         <td>{{ r.recurso }}</td>

@@ -6,7 +6,7 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
 import { useConfirm, useToast } from '@/composables/useUI';
-import { precioBs } from '@/constants';
+import { precioBs, fechaLocal } from '@/constants';
 
 const { iniciar, autenticado } = useAuth();
 const { confirmar } = useConfirm();
@@ -203,7 +203,7 @@ onUnmounted(detenerPolling);
                         <tbody>
                             <tr v-for="c in planes[v.id].cuotas" :key="c.id">
                                 <td>{{ c.numero }}</td>
-                                <td>{{ c.fecha_vencimiento }}</td>
+                                <td>{{ fechaLocal(c.fecha_vencimiento) }}</td>
                                 <td>{{ precioBs(c.monto) }}</td>
                                 <td><span class="badge" :class="c.estado === 'pagada' ? 'badge--exito' : 'badge--aviso'">{{ c.estado }}</span></td>
                                 <td><button v-if="c.estado !== 'pagada'" class="btn btn--mini" @click="pagarCuota(c)">Pagar</button></td>
