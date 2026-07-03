@@ -4,38 +4,50 @@ namespace App\Http\Controllers;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 class ReporteController extends Controller
 {
+    /** Rangos permitidos para el filtro de días. */
+    private const RANGOS = [7, 30, 90];
+
     /**
      * Panel gerencial: agregaciones de negocio + estadísticas de acceso (CU8).
      */
-    public function resumen(): JsonResponse
+    public function resumen(Request $request): JsonResponse
     {
-        return response()->json($this->datos());
+        return response()->json($this->datos($this->dias($request)));
     }
 
     /**
      * Exporta el resumen a PDF con dompdf.
      */
-    public function pdf(): Response
+    public function pdf(Request $request): Response
     {
         // El PDF se arma en el servidor (UTC): la hora visible va en hora de Bolivia.
         $pdf = Pdf::loadView('reportes.resumen', [
-            'datos' => $this->datos(),
+            'datos' => $this->datos($this->dias($request)),
             'generado' => now('America/La_Paz')->format('d/m/Y H:i'),
         ])->setPaper('a4');
 
         return $pdf->download('reporte-tucafe-'.now('America/La_Paz')->format('Ymd_His').'.pdf');
     }
 
-    private function datos(): array
+    private function dias(Request $request): int
+    {
+        $dias = (int) $request->query('dias', 7);
+
+        return in_array($dias, self::RANGOS, true) ? $dias : 7;
+    }
+
+    private function datos(int $dias): array
     {
         return [
-            'ventas_por_dia' => $this->ventasPorDia(),
-            'productos_top' => $this->productosMasVendidos(),
+            'dias' => $dias,
+            'ventas_por_dia' => $this->ventasPorDia($dias),
+            'productos_top' => $this->productosMasVendidos($dias),
             'cuentas_por_cobrar' => $this->cuentasPorCobrar(),
             'uso_mesas' => $this->usoMesas(),
             'delivery' => $this->estadisticasDelivery(),
@@ -43,14 +55,17 @@ class ReporteController extends Controller
         ];
     }
 
-    /** Ventas de los últimos 7 días (monto y cantidad). */
-    private function ventasPorDia(): array
+    /** Ventas de los últimos N días (monto y cantidad), agrupadas por día de Bolivia. */
+    private function ventasPorDia(int $dias): array
     {
+        // created_at está en UTC: se convierte a hora local antes de agrupar por día.
+        $diaLocal = "DATE(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/La_Paz')";
+
         return DB::table('venta')
-            ->selectRaw('DATE(created_at) as dia, COUNT(*) as cantidad, SUM(total) as monto')
-            ->where('created_at', '>=', now()->subDays(7)->startOfDay())
-            ->groupByRaw('DATE(created_at)')
-            ->orderByRaw('DATE(created_at)')
+            ->selectRaw("$diaLocal as dia, COUNT(*) as cantidad, SUM(total) as monto")
+            ->where('created_at', '>=', now()->subDays($dias)->startOfDay())
+            ->groupByRaw($diaLocal)
+            ->orderByRaw($diaLocal)
             ->get()
             ->map(fn ($r) => [
                 'dia' => $r->dia,
@@ -59,11 +74,13 @@ class ReporteController extends Controller
             ])->all();
     }
 
-    /** Productos más vendidos (por cantidad). */
-    private function productosMasVendidos(): array
+    /** Productos más vendidos (por cantidad) en los últimos N días. */
+    private function productosMasVendidos(int $dias): array
     {
         return DB::table('detalle_pedido as dp')
             ->join('producto as p', 'p.id', '=', 'dp.producto_id')
+            ->join('pedido as pe', 'pe.id', '=', 'dp.pedido_id')
+            ->where('pe.created_at', '>=', now()->subDays($dias)->startOfDay())
             ->selectRaw('p.nombre, SUM(dp.cantidad) as unidades, SUM(dp.subtotal) as ingreso')
             ->groupBy('p.nombre')
             ->orderByDesc('unidades')

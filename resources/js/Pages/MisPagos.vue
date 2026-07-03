@@ -228,7 +228,7 @@ onUnmounted(detenerPolling);
                     Modo demostración: PagoFácil no está conectado. Usá el botón para simular la confirmación.
                 </p>
                 <p v-else class="text-suave" style="font-size:.85rem;">
-                    Escaneá el QR con tu app bancaria. Se confirma solo (callback) o tocá "Verificar pago".
+                    Escaneá el QR con tu app bancaria.
                 </p>
                 <div class="fila mt-2">
                     <button v-if="qr.simulado" class="btn fila" style="gap:.4rem;" @click="confirmarSimulado"><Check :size="16" /> Simular pago confirmado</button>

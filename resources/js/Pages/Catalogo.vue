@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { Head, Link } from '@inertiajs/vue3';
 import { Coffee, Plus, Minus, Trash2, ShoppingCart, Search } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
@@ -15,6 +15,24 @@ const { agregar, cambiarCantidad, quitar, cantidadDe, cantidadTotal } = useCarri
 const categorias = ref([]);
 const cargando = ref(true);
 const terminoActivo = ref(props.q);
+
+// Filtro por categoría (chips) y orden de productos.
+const filtroCat = ref('');
+const orden = ref('');
+
+const categoriasVisibles = computed(() => {
+    let lista = categorias.value;
+    if (filtroCat.value) lista = lista.filter((c) => c.id === filtroCat.value);
+    if (!orden.value) return lista;
+    return lista.map((c) => ({
+        ...c,
+        productos: [...c.productos].sort((a, b) => {
+            if (orden.value === 'precio_asc') return a.precio - b.precio;
+            if (orden.value === 'precio_desc') return b.precio - a.precio;
+            return a.nombre.localeCompare(b.nombre);
+        }),
+    }));
+});
 
 async function cargar(q = '') {
     cargando.value = true;
@@ -59,14 +77,39 @@ onMounted(() => cargar(props.q));
             </Link>
         </div>
 
-        <p v-if="cargando" class="text-suave mt-2">Cargando menú…</p>
+        <!-- Chips de categoría + orden -->
+        <div v-if="!cargando && categorias.length" class="filtros mt-2">
+            <div class="chips" role="group" aria-label="Filtrar por categoría">
+                <button class="chip" :class="{ 'chip--activo': !filtroCat }" type="button" @click="filtroCat = ''">Todas</button>
+                <button v-for="c in categorias" :key="c.id" class="chip" :class="{ 'chip--activo': filtroCat === c.id }"
+                        type="button" @click="filtroCat = filtroCat === c.id ? '' : c.id">
+                    {{ c.nombre }}
+                </button>
+            </div>
+            <select v-model="orden" class="select select--orden" aria-label="Ordenar productos">
+                <option value="">Orden sugerido</option>
+                <option value="precio_asc">Precio: menor a mayor</option>
+                <option value="precio_desc">Precio: mayor a menor</option>
+                <option value="nombre">Nombre (A–Z)</option>
+            </select>
+        </div>
+
+        <!-- Skeletons mientras carga -->
+        <div v-if="cargando" class="grid-cards mt-4" aria-hidden="true">
+            <div v-for="n in 6" :key="n" class="card esqueleto">
+                <div class="esqueleto__img"></div>
+                <div class="esqueleto__linea" style="width:60%;"></div>
+                <div class="esqueleto__linea" style="width:85%;"></div>
+                <div class="esqueleto__linea" style="width:40%;"></div>
+            </div>
+        </div>
 
         <template v-else>
             <p v-if="!categorias.length" class="card text-suave mt-2">
                 No se encontraron productos.
             </p>
 
-            <section v-for="cat in categorias" :key="cat.id" class="mt-4">
+            <section v-for="cat in categoriasVisibles" :key="cat.id" class="mt-4">
                 <h2>{{ cat.nombre }}</h2>
                 <p v-if="cat.descripcion" class="text-suave">{{ cat.descripcion }}</p>
 
@@ -109,6 +152,31 @@ onMounted(() => cargar(props.q));
 </template>
 
 <style scoped>
+/* Filtros: chips + orden */
+.filtros { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.chips { display: flex; gap: .5rem; flex-wrap: wrap; }
+.chip {
+    padding: .4rem .9rem; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--color-borde); background: var(--color-superficie);
+    color: var(--color-texto); font-weight: 600; font-size: .88rem;
+    transition: background var(--transicion), border-color var(--transicion);
+}
+.chip:hover { border-color: var(--color-primario); }
+.chip--activo { background: var(--color-primario); border-color: var(--color-primario); color: var(--color-primario-texto, #fff); }
+.select--orden { width: auto; }
+
+/* Skeletons de carga */
+.esqueleto__img, .esqueleto__linea {
+    background: linear-gradient(90deg, var(--color-superficie-alt) 25%, var(--color-borde) 50%, var(--color-superficie-alt) 75%);
+    background-size: 200% 100%;
+    animation: brillo 1.2s infinite linear;
+    border-radius: var(--radio-sm);
+}
+.esqueleto__img { height: 120px; margin-bottom: .75rem; }
+.esqueleto__linea { height: .85rem; margin-top: .55rem; }
+@keyframes brillo { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .esqueleto__img, .esqueleto__linea { animation: none; } }
+
 .producto { display: flex; flex-direction: column; }
 .producto__img {
     height: 120px; display: flex; align-items: center; justify-content: center;

@@ -7,6 +7,7 @@ use App\Models\Venta;
 use App\Services\BitacoraService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -15,16 +16,37 @@ class VentaController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $ventas = Venta::query()
-            ->with(['pedido:id,tipo_servicio,cliente_id', 'pedido.cliente:id,nombre,apellido'])
+        $request->validate(['desde' => ['nullable', 'date'], 'hasta' => ['nullable', 'date']]);
+
+        // Los filtros de fecha llegan como día local (Bolivia) y la BD guarda UTC.
+        $filtrada = Venta::query()
             ->when($request->query('tipo'), fn ($q, $t) => $q->where('tipo', $t))
             ->when($request->query('estado_pago'), fn ($q, $e) => $q->where('estado_pago', $e))
-            ->latest('id')
-            ->limit(200)
-            ->get()
-            ->map(fn ($v) => $this->serializar($v));
+            ->when($request->query('desde'), fn ($q, $d) => $q->where('created_at', '>=', Carbon::parse($d, 'America/La_Paz')->startOfDay()->utc()))
+            ->when($request->query('hasta'), fn ($q, $d) => $q->where('created_at', '<=', Carbon::parse($d, 'America/La_Paz')->endOfDay()->utc()));
 
-        return response()->json($ventas);
+        // Totales sobre TODO el filtro (no solo la página visible).
+        $totales = (clone $filtrada)
+            ->selectRaw("COUNT(*) as cantidad, COALESCE(SUM(total), 0) as monto,
+                COALESCE(SUM(CASE WHEN estado_pago = 'pendiente' THEN total ELSE 0 END), 0) as pendiente")
+            ->first();
+
+        $ventas = $filtrada
+            ->with(['pedido:id,tipo_servicio,cliente_id', 'pedido.cliente:id,nombre,apellido'])
+            ->latest('id')
+            ->paginate(15);
+
+        return response()->json([
+            'data' => collect($ventas->items())->map(fn ($v) => $this->serializar($v))->values(),
+            'pagina' => $ventas->currentPage(),
+            'paginas' => $ventas->lastPage(),
+            'total' => $ventas->total(),
+            'totales' => [
+                'cantidad' => (int) $totales->cantidad,
+                'monto' => (float) $totales->monto,
+                'pendiente' => (float) $totales->pendiente,
+            ],
+        ]);
     }
 
     /**

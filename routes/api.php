@@ -32,6 +32,11 @@ Route::get('/ping', fn () => response()->json([
     'hora' => now()->toIso8601String(),
 ]));
 
+// Parámetros públicos del negocio (el checkout muestra el costo de envío real).
+Route::get('/config-publica', fn () => response()->json([
+    'costo_envio' => (float) config('tucafe.costo_envio'),
+]));
+
 /* ------------------------- Autenticación (CU1) ------------------------- */
 Route::prefix('auth')->group(function () {
     Route::post('/register', [AuthController::class, 'register']);   // auto-registro cliente
@@ -41,6 +46,8 @@ Route::prefix('auth')->group(function () {
         Route::get('/me', [AuthController::class, 'me']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/refresh', [AuthController::class, 'refresh']);
+        Route::put('/perfil', [AuthController::class, 'actualizarPerfil']);      // datos propios
+        Route::put('/password', [AuthController::class, 'cambiarPassword']);     // contraseña propia
     });
 });
 

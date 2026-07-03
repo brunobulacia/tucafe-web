@@ -98,6 +98,11 @@ export function useAuth() {
             limpiar();
         },
 
+        /** Refresca los datos del usuario en memoria y localStorage (tras editar el perfil). */
+        actualizarUsuario(usuario) {
+            aplicarSesion({ usuario, permisos: estado.permisos });
+        },
+
         /** ¿La sesión actual puede ejecutar la acción sobre el recurso? */
         puede(recurso, accion = 'ver') {
             return !!estado.permisos?.[recurso]?.[accion];

@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import { Bike, UtensilsCrossed, RefreshCw } from 'lucide-vue-next';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import Paginador from '@/Components/Paginador.vue';
 import api from '@/composables/useApi';
 import { useAuth } from '@/composables/useAuth';
 import { useConfirm, useToast } from '@/composables/useUI';
@@ -15,16 +16,26 @@ const puedeCobrar = () => puede('ventas', 'crear');
 const pedidos = ref([]);
 const filtroEstado = ref('');
 const filtroTipo = ref('');
+const desde = ref('');
+const hasta = ref('');
+const pagina = ref(1);
+const paginas = ref(1);
+const total = ref(0);
 const cargando = ref(true);
 
-async function cargar() {
+async function cargar(pag = 1) {
     cargando.value = true;
     try {
-        const params = {};
+        const params = { page: pag };
         if (filtroEstado.value) params.estado = filtroEstado.value;
         if (filtroTipo.value) params.tipo_servicio = filtroTipo.value;
+        if (desde.value) params.desde = desde.value;
+        if (hasta.value) params.hasta = hasta.value;
         const { data } = await api.get('/pedidos', { params });
-        pedidos.value = data;
+        pedidos.value = data.data;
+        pagina.value = data.pagina;
+        paginas.value = data.paginas;
+        total.value = data.total;
     } finally {
         cargando.value = false;
     }
@@ -74,7 +85,7 @@ onMounted(async () => {
     <Head title="Pedidos" />
     <AppLayout titulo="Gestión de Pedidos">
         <div class="fila mt-1" style="gap:.75rem; flex-wrap:wrap;">
-            <select v-model="filtroEstado" class="select select--mini" @change="cargar">
+            <select v-model="filtroEstado" class="select select--mini" @change="cargar()">
                 <option value="">Todos los estados</option>
                 <option value="pendiente">Pendiente</option>
                 <option value="en_preparacion">En preparación</option>
@@ -82,12 +93,18 @@ onMounted(async () => {
                 <option value="entregado">Entregado</option>
                 <option value="cancelado">Cancelado</option>
             </select>
-            <select v-model="filtroTipo" class="select select--mini" @change="cargar">
+            <select v-model="filtroTipo" class="select select--mini" @change="cargar()">
                 <option value="">Local y delivery</option>
                 <option value="local">Local</option>
                 <option value="delivery">Delivery</option>
             </select>
-            <button class="btn btn--secundario fila" style="gap:.4rem;" @click="cargar"><RefreshCw :size="16" /> Actualizar</button>
+            <label class="fila" style="gap:.35rem; font-size:.9rem;">Desde
+                <input v-model="desde" type="date" class="input input--fecha" @change="cargar()" />
+            </label>
+            <label class="fila" style="gap:.35rem; font-size:.9rem;">Hasta
+                <input v-model="hasta" type="date" class="input input--fecha" @change="cargar()" />
+            </label>
+            <button class="btn btn--secundario fila" style="gap:.4rem;" @click="cargar()"><RefreshCw :size="16" /> Actualizar</button>
         </div>
 
         <p v-if="cargando" class="text-suave mt-2">Cargando…</p>
@@ -125,6 +142,7 @@ onMounted(async () => {
                 </div>
             </article>
         </div>
+        <Paginador :pagina="pagina" :paginas="paginas" :total="total" @cambiar="cargar" />
     </AppLayout>
 </template>
 
@@ -132,4 +150,5 @@ onMounted(async () => {
 .detalle { list-style: none; padding: 0; margin: .5rem 0; font-size: .9rem; }
 .select--mini { width: auto; }
 .btn--mini { padding: .3rem .6rem; font-size: .85rem; }
+.input--fecha { width: auto; padding: .35rem .5rem; }
 </style>
