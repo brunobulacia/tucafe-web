@@ -10,6 +10,7 @@ use App\Models\Rol;
 use App\Services\BitacoraService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -23,17 +24,25 @@ class PedidoController extends Controller
     {
         $actor = Auth::guard('api')->user();
 
+        $request->validate(['desde' => ['nullable', 'date'], 'hasta' => ['nullable', 'date']]);
+
+        // Los filtros de fecha llegan como día local (Bolivia) y la BD guarda UTC.
         $pedidos = Pedido::query()
-            ->with(['cliente:id,nombre,apellido', 'mesa:id,numero', 'delivery', 'detalles.producto:id,nombre', 'venta:id,pedido_id,estado_pago'])
+            ->with(['cliente:id,nombre,apellido', 'mesa:id,numero', 'delivery.repartidor:id,nombre,apellido', 'detalles.producto:id,nombre', 'venta:id,pedido_id,estado_pago'])
             ->when($actor->rol_id === Rol::CLIENTE, fn ($q) => $q->where('cliente_id', $actor->id))
             ->when($request->query('estado'), fn ($q, $e) => $q->where('estado', $e))
             ->when($request->query('tipo_servicio'), fn ($q, $t) => $q->where('tipo_servicio', $t))
+            ->when($request->query('desde'), fn ($q, $d) => $q->where('created_at', '>=', Carbon::parse($d, 'America/La_Paz')->startOfDay()->utc()))
+            ->when($request->query('hasta'), fn ($q, $d) => $q->where('created_at', '<=', Carbon::parse($d, 'America/La_Paz')->endOfDay()->utc()))
             ->latest('id')
-            ->limit(200)
-            ->get()
-            ->map(fn ($p) => $this->serializar($p));
+            ->paginate(12);
 
-        return response()->json($pedidos);
+        return response()->json([
+            'data' => collect($pedidos->items())->map(fn ($p) => $this->serializar($p))->values(),
+            'pagina' => $pedidos->currentPage(),
+            'paginas' => $pedidos->lastPage(),
+            'total' => $pedidos->total(),
+        ]);
     }
 
     public function show(Pedido $pedido): JsonResponse
@@ -87,7 +96,8 @@ class PedidoController extends Controller
 
         $pedido = DB::transaction(function () use ($datos, $clienteId, $vendedorId, $esDelivery, $mesa, $productos) {
             $subtotal = 0;
-            $costoEnvio = $esDelivery ? (float) ($datos['delivery']['costo_envio'] ?? 0) : 0;
+            // Tarifa del negocio (config/tucafe.php): se ignora cualquier monto del cliente.
+            $costoEnvio = $esDelivery ? (float) config('tucafe.costo_envio') : 0;
 
             $pedido = Pedido::create([
                 'cliente_id' => $clienteId,
@@ -192,6 +202,11 @@ class PedidoController extends Controller
                 'estado' => $p->delivery->estado,
                 'direccion' => $p->delivery->direccion,
                 'costo_envio' => (float) $p->delivery->costo_envio,
+                'repartidor' => $p->delivery->repartidor
+                    ? trim("{$p->delivery->repartidor->nombre} {$p->delivery->repartidor->apellido}")
+                    : null,
+                'asignado_en' => $p->delivery->asignado_en?->toDateTimeString(),
+                'entregado_en' => $p->delivery->entregado_en?->toDateTimeString(),
             ] : null,
             'detalles' => $p->detalles->map(fn ($d) => [
                 'producto' => $d->producto?->nombre,

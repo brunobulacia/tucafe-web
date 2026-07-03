@@ -20,7 +20,13 @@ const puedeCrear = computed(() => puede('mesas', 'crear'));
 const puedeEditar = computed(() => puede('mesas', 'editar'));
 const puedeEliminar = computed(() => puede('mesas', 'eliminar'));
 
-const estados = ['libre', 'ocupada', 'reservada'];
+// Transiciones válidas de la máquina de estados (libre ↔ ocupada / reservada).
+const TRANSICIONES = {
+    libre: ['ocupada', 'reservada'],
+    ocupada: ['libre'],
+    reservada: ['ocupada', 'libre'],
+};
+const ACCIONES = { ocupada: 'Ocupar', reservada: 'Reservar', libre: 'Liberar' };
 
 async function cargar() {
     const { data } = await api.get('/admin/mesas');
@@ -77,23 +83,21 @@ onMounted(async () => {
     <AppLayout titulo="Mesas y Salón">
         <p v-if="mensaje" class="alerta alerta--exito" role="status">{{ mensaje }}</p>
 
-        <div v-if="puedeCrear || form.id" class="card mt-2">
-            <h3>{{ form.id ? 'Editar mesa' : 'Nueva mesa' }}</h3>
-            <div class="fila" style="align-items:flex-start; gap:.75rem; flex-wrap:wrap;">
-                <div class="campo">
-                    <label class="label">Número</label>
-                    <input v-model="form.numero" class="input" type="number" min="1" style="width:120px;" />
-                    <p v-if="errores.numero" class="error-text">{{ errores.numero[0] }}</p>
-                </div>
-                <div class="campo">
-                    <label class="label">Capacidad</label>
-                    <input v-model="form.capacidad" class="input" type="number" min="1" style="width:120px;" />
-                    <p v-if="errores.capacidad" class="error-text">{{ errores.capacidad[0] }}</p>
-                </div>
-                <div class="campo" style="align-self:flex-end;">
-                    <button class="btn" @click="guardar">{{ form.id ? 'Actualizar' : 'Crear' }}</button>
-                    <button v-if="form.id" class="btn btn--secundario" @click="nueva">Cancelar</button>
-                </div>
+        <div v-if="puedeCrear || form.id" class="card mt-2 form-mesa">
+            <strong style="white-space:nowrap;">{{ form.id ? `Editar mesa ${form.numero}` : 'Nueva mesa' }}</strong>
+            <div class="campo-mesa">
+                <label class="label" for="mesa-numero">Número</label>
+                <input id="mesa-numero" v-model="form.numero" class="input" type="number" min="1" style="width:110px;" />
+                <p v-if="errores.numero" class="error-text">{{ errores.numero[0] }}</p>
+            </div>
+            <div class="campo-mesa">
+                <label class="label" for="mesa-capacidad">Capacidad</label>
+                <input id="mesa-capacidad" v-model="form.capacidad" class="input" type="number" min="1" style="width:110px;" />
+                <p v-if="errores.capacidad" class="error-text">{{ errores.capacidad[0] }}</p>
+            </div>
+            <div class="fila" style="gap:.5rem;">
+                <button class="btn" @click="guardar">{{ form.id ? 'Actualizar' : 'Crear' }}</button>
+                <button v-if="form.id" class="btn btn--secundario" @click="nueva">Cancelar</button>
             </div>
         </div>
 
@@ -104,10 +108,11 @@ onMounted(async () => {
                 <div class="text-suave">{{ m.capacidad }} pers.</div>
                 <span class="badge mesa__estado">{{ m.estado }}</span>
 
-                <div class="mesa__acciones">
-                    <button v-for="e in estados" :key="e" class="btn btn--mini btn--secundario"
-                            :disabled="!puedeEditar || m.estado === e" @click="cambiarEstado(m, e)">
-                        {{ e }}
+                <!-- Solo las transiciones válidas desde el estado actual -->
+                <div v-if="puedeEditar" class="mesa__acciones">
+                    <button v-for="e in TRANSICIONES[m.estado]" :key="e" class="btn btn--mini"
+                            :class="{ 'btn--secundario': e !== 'ocupada' }" @click="cambiarEstado(m, e)">
+                        {{ ACCIONES[e] }}
                     </button>
                 </div>
                 <div class="mt-1 fila" style="gap:.4rem;">
@@ -120,6 +125,10 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.form-mesa { display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap; padding: .9rem 1.1rem; }
+.form-mesa > strong { align-self: center; }
+.campo-mesa { margin: 0; }
+
 .salon { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); margin-top: 1rem; }
 .mesa { border-radius: var(--radio); border: 2px solid var(--color-borde); padding: 1rem; text-align: center; background: var(--color-superficie); }
 .mesa--libre { border-color: var(--color-exito); }

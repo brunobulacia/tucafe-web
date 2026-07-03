@@ -26,7 +26,7 @@
         <span class="kpi">Monto: <b>Bs {{ number_format($datos['cuentas_por_cobrar']['monto'], 2) }}</b></span>
     </p>
 
-    <h2>Ventas (últimos 7 días)</h2>
+    <h2>Ventas (últimos {{ $datos['dias'] }} días)</h2>
     <table>
         <thead><tr><th>Día</th><th class="num">Ventas</th><th class="num">Monto (Bs)</th></tr></thead>
         <tbody>
@@ -38,7 +38,7 @@
         </tbody>
     </table>
 
-    <h2>Productos más vendidos</h2>
+    <h2>Productos más vendidos (últimos {{ $datos['dias'] }} días)</h2>
     <table>
         <thead><tr><th>Producto</th><th class="num">Unidades</th><th class="num">Ingreso (Bs)</th></tr></thead>
         <tbody>

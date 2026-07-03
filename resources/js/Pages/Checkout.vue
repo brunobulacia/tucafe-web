@@ -12,13 +12,22 @@ const { items, subtotal, aPayload, vaciar } = useCarrito();
 const tipoServicio = ref('local');
 const mesaId = ref('');
 const mesasLibres = ref([]);
-const delivery = ref({ direccion: '', referencia: '', telefono_contacto: '', nombre_receptor: '', costo_envio: 10 });
+const delivery = ref({ direccion: '', referencia: '', telefono_contacto: '', nombre_receptor: '' });
 const observacion = ref('');
 const errores = ref({});
 const errorGeneral = ref('');
 const enviando = ref(false);
 
-const total = computed(() => subtotal.value + (tipoServicio.value === 'delivery' ? Number(delivery.value.costo_envio || 0) : 0));
+// Tarifa de envío del negocio (solo lectura: el backend la aplica igual en el servidor).
+const costoEnvio = ref(0);
+async function cargarConfig() {
+    try {
+        const { data } = await api.get('/config-publica');
+        costoEnvio.value = Number(data.costo_envio || 0);
+    } catch { /* si falla, el backend cobra igual la tarifa correcta */ }
+}
+
+const total = computed(() => subtotal.value + (tipoServicio.value === 'delivery' ? costoEnvio.value : 0));
 
 function precio(n) { return `Bs ${Number(n).toFixed(2)}`; }
 
@@ -63,7 +72,7 @@ onMounted(async () => {
     await iniciar();
     if (!autenticado.value) { router.visit('/login'); return; }
     if (!items.value.length) { router.visit('/carrito'); return; }
-    await cargarMesas();
+    await Promise.all([cargarMesas(), cargarConfig()]);
 });
 </script>
 
@@ -140,7 +149,7 @@ onMounted(async () => {
                 <div class="fila-entre"><span>Subtotal</span><strong>{{ precio(subtotal) }}</strong></div>
                 <div v-if="tipoServicio === 'delivery'" class="fila-entre mt-1">
                     <span>Costo de envío</span>
-                    <input v-model.number="delivery.costo_envio" class="input" type="number" min="0" style="width:100px;" />
+                    <strong>{{ precio(costoEnvio) }}</strong>
                 </div>
                 <div class="fila-entre mt-2" style="font-size:1.2rem;">
                     <strong>Total</strong><strong>{{ precio(total) }}</strong>

@@ -178,6 +178,16 @@ En el frontend, `useAuth().puede(recurso, accion)` condiciona el menú dinámico
   registra al montar y muestra el total en el footer.
 - **Búsqueda del negocio:** input en el header de `AppLayout.vue` → `/catalogo?q=`.
 - **Bitácora:** `App\Services\BitacoraService::registrar(...)`.
+- **Breadcrumbs:** `Components/Breadcrumbs.vue` (auto desde la URL, montado en `AppLayout`).
+- **Paginación server-side:** bitácora/ventas/pedidos devuelven `{data, pagina, paginas, total}`
+  + filtros `desde/hasta` (día local → UTC en el backend). Front: `Components/Paginador.vue`.
+- **Costo de envío:** tarifa del negocio en `config/tucafe.php` (`TUCAFE_COSTO_ENVIO`, hoy Bs 10).
+  El backend la aplica **siempre** en `PedidoController::store` e **ignora** lo que mande el
+  cliente; el checkout la muestra solo-lectura desde `GET /api/config-publica`.
+- **Perfil propio:** `PUT /api/auth/perfil` (nombre/apellido/teléfono) y `PUT /api/auth/password`
+  (exige la actual) — modal "Editar perfil" en `Home.vue`, sin ruta nueva.
+- **Seguimiento de pedido:** timeline por estados (modal en `MisPedidos.vue`, polling 15 s
+  silencioso; los dashboards de cocina/delivery ya refrescaban cada 15 s).
 
 ## Usuarios demo (seeder)
 
@@ -213,15 +223,23 @@ QR + plan de cuotas).
 **Alto (entregable / despliegue):**
 - **Diagramas (ingeniería inversa):** clases (modelos + relaciones), secuencia y
   colaboración (CU1–CU8), despliegue, componentes/paquetes. Generar desde el código
-  (Mermaid/PlantUML), no a mano. **Es el principal pendiente.**
-- **Despliegue** en el servidor del docente (ver "Catálogo: imágenes y rutas" → `APP_URL`).
+  (Mermaid/PlantUML), no a mano. **Es el principal pendiente.** (El equipo ya diagrama
+  navegación en UML: los breadcrumbs solo agregan flechas de retorno, no nodos.)
+- **Redesplegar en tecnoweb** con los últimos cambios (`git pull` + `npm run build`;
+  ver [docs/DEPLOY_TECNOWEB.md](docs/DEPLOY_TECNOWEB.md)).
 
 **Medio (refuerza la defensa):**
-- **Breadcrumbs** (único elemento de navegación de la rúbrica que falta).
-- **Gráficos** en los reportes (hoy: tablas + export PDF con dompdf).
 - **PagoFácil real** (hoy simulado; cargar credenciales `PAGOFACIL_*` si lo exigen).
 
-**Bajo (opcional):**
-- Pantalla dedicada de **seguimiento de delivery** para el cliente (hoy ve el estado en
-  `MisPedidos.vue`).
+**Bajo (opcional / trabajo futuro declarable):**
+- Delivery: reasignación tras **envío fallido** y asignación por despachador (hoy el
+  repartidor "toma" envíos).
+- **Stock** de productos (hoy solo disponible on/off) y **horario de atención**.
+- Recuperación de contraseña ("olvidé mi contraseña").
 - **Tests** (solo existe `ExampleTest`).
+
+> Resueltos en la iteración de julio 2026: breadcrumbs, gráficos en reportes (Chart.js +
+> rango 7/30/90), paginación+filtros de fecha, modal de producto con drag&drop, chips del
+> menú, mesas con transiciones válidas, navbar de una fila (panel de accesibilidad + menú
+> de usuario), zona horaria (front convierte), costo de envío del negocio, perfil propio,
+> seguimiento de pedido con polling.

@@ -35,7 +35,6 @@ class PedidoRequest extends FormRequest
             'delivery.referencia' => ['nullable', 'string', 'max:200'],
             'delivery.telefono_contacto' => [Rule::requiredIf($esDelivery), 'string', 'max:20'],
             'delivery.nombre_receptor' => ['nullable', 'string', 'max:120'],
-            'delivery.costo_envio' => ['nullable', 'numeric', 'min:0'],
             'delivery.latitud' => ['nullable', 'numeric'],
             'delivery.longitud' => ['nullable', 'numeric'],
         ];

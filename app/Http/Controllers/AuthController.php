@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CambioPasswordRequest;
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\PerfilRequest;
 use App\Http\Requests\RegistroRequest;
 use App\Models\Rol;
 use App\Models\Usuario;
@@ -10,6 +12,7 @@ use App\Services\BitacoraService;
 use App\Services\PermisoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
@@ -95,6 +98,42 @@ class AuthController extends Controller
         $usuario = Auth::guard('api')->user();
 
         return $this->respuestaToken($token, $usuario);
+    }
+
+    /**
+     * El usuario autenticado edita sus propios datos de contacto.
+     */
+    public function actualizarPerfil(PerfilRequest $request): JsonResponse
+    {
+        $usuario = Auth::guard('api')->user();
+        $usuario->update($request->validated());
+
+        BitacoraService::registrar('accion', $usuario->id, 'auth', 'Actualizó su perfil');
+
+        return response()->json([
+            'message' => 'Perfil actualizado.',
+            'usuario' => $this->serializar($usuario->fresh('rol')),
+        ]);
+    }
+
+    /**
+     * Cambio de contraseña del usuario autenticado (exige la actual).
+     */
+    public function cambiarPassword(CambioPasswordRequest $request): JsonResponse
+    {
+        $usuario = Auth::guard('api')->user();
+
+        if (! Hash::check($request->input('password_actual'), $usuario->password)) {
+            return response()->json([
+                'errors' => ['password_actual' => ['La contraseña actual no es correcta.']],
+            ], 422);
+        }
+
+        $usuario->update(['password' => $request->input('password')]); // cast 'hashed' del modelo
+
+        BitacoraService::registrar('accion', $usuario->id, 'auth', 'Cambió su contraseña');
+
+        return response()->json(['message' => 'Contraseña actualizada.']);
     }
 
     /* ------------------------------------------------------------------ */
